@@ -1,0 +1,166 @@
+/* 键就是代码里的中文原文。菜单、按钮和标题每个实词首字母大写；设置里的开关和说明只有句首大写。 */
+
+/* 主界面与菜单 */
+"没有正在播放的歌曲" = "Nothing Playing";
+"桌面歌词" = "Desktop Lyrics";
+"菜单栏歌词" = "Menu Bar Lyrics";
+"歌词窗口" = "Lyrics Window";
+"设置…" = "Settings…";
+"移动桌面歌词" = "Move Desktop Lyrics";
+"拖动到想要的位置" = "Drag to move";
+"显示模式" = "Display Mode";
+"经典" = "Classic";
+"列表" = "List";
+"屏显" = "Ticker";
+"歌词不对，换一份" = "Try Another Version";
+"搜索歌词…" = "Search Lyrics…";
+"本歌提前量：%+.2f 秒" = "Lyrics Offset: %+.2f s";
+"提前 0.1 秒" = "0.1 s Earlier";
+"延后 0.1 秒" = "0.1 s Later";
+"归零" = "Reset Offset";
+"更多" = "More";
+"重新自动查找" = "Search Again";
+"这首歌不显示歌词" = "Hide Lyrics for This Song";
+"这张专辑不显示歌词" = "Hide Lyrics for This Album";
+"导出歌词…" = "Export Lyrics…";
+"写入 Apple Music" = "Save to Apple Music";
+"退出 Seedee" = "Quit Seedee";
+
+/* 状态 */
+"正在查找歌词…" = "Searching for Lyrics…";
+"没有找到同步歌词" = "No Synced Lyrics Found";
+"没有找到歌词" = "No lyrics found";
+"纯音乐，没有歌词" = "Instrumental, No Lyrics";
+"已设为不显示歌词" = "Lyrics Hidden";
+"连接歌词服务失败，稍后自动重试" = "Can’t Reach Lyrics Service, Will Retry";
+"无法读取系统播放信息" = "Can’t Read What’s Playing";
+"逐字歌词，来自 %@" = "Word-by-Word Lyrics from %@";
+"逐行歌词，来自 %@" = "Line-by-Line Lyrics from %@";
+"导入" = "Imported File";
+"本地文件" = "Local File";
+"网易云音乐" = "NetEase Cloud Music";
+"QQ 音乐" = "QQ Music";
+
+/* 设置：外观 */
+"外观" = "Appearance";
+"字体" = "Font";
+"中日文字体" = "Chinese and Japanese font";
+"系统默认" = "System Default";
+"字号" = "Size";
+"歌词" = "Lyrics";
+"没唱的字" = "Text";
+"唱过的字" = "Sung text";
+"光晕" = "Glow";
+"去掉底板，给字描边" = "Outline text instead of using a background";
+"底板" = "Background";
+"只显示一行" = "Show one line only";
+"第二行优先显示译文" = "Show translation on the second line";
+"显示译文" = "Show translation";
+"竖排" = "Vertical";
+"给日文汉字注音" = "Show furigana above kanji";
+"自动隐藏" = "Hide Automatically";
+"暂停时" = "When paused";
+"鼠标经过时" = "When the pointer is over the lyrics";
+"截屏和屏幕录制时" = "In screenshots and screen recordings";
+"恢复默认外观" = "Restore Defaults";
+
+/* 设置：歌词 */
+"中文" = "Chinese lyrics";
+"保持原样" = "As Provided";
+"转为简体" = "Convert to Simplified";
+"转为繁体" = "Convert to Traditional";
+"全部歌词提前（秒）" = "Show all lyrics earlier (seconds)";
+"蓝牙耳机听起来比歌词慢时，填负数。" = "Use a negative number if Bluetooth headphones lag behind the lyrics.";
+"隐藏作词、作曲等制作信息" = "Hide songwriting and production credits";
+"另外隐藏" = "Also Hide";
+"每行一条。以 / 开头的按正则表达式处理。" = "One per line. Start a line with / to use a regular expression.";
+"歌词文件夹" = "Lyrics folder";
+"还原" = "Reset";
+"更改…" = "Change…";
+"使用自己的歌词" = "Use your own lyrics";
+"在访达中打开" = "Show in Finder";
+"放进“歌名 - 歌手.lrc”、.lrcx 或 .ttml，会优先于联网结果。LyricsX 存下的歌词可以直接用。" = "Add files named “Title - Artist” ending in .lrc, .lrcx, or .ttml. They’re used before online results. Lyrics saved by LyricsX work as is.";
+
+/* 设置：播放器 */
+"播放器" = "Player";
+"跟随" = "Follow";
+"正在播放的任何应用" = "Any App That’s Playing";
+"登录时启动" = "Open at login";
+"无法更改登录时启动" = "Couldn’t Change the Login Setting";
+"好" = "OK";
+"没有播放器运行时收起菜单栏图标" = "Hide the menu bar icon when no player is open";
+"收起后，再次打开 Seedee 可以进入主界面。" = "To show the main window while the icon is hidden, open Seedee again.";
+"读取歌曲文件旁边的同名歌词" = "Use lyrics files stored next to songs";
+"找到歌词后自动写入歌曲" = "Save lyrics to songs automatically";
+"写入时包含译文" = "Include translations when saving";
+
+"主界面" = "Main Window";
+"操作音效" = "Play sound effects";
+"音量" = "Volume";
+
+/* 设置：快捷键 */
+"快捷键" = "Shortcuts";
+"显示或隐藏桌面歌词" = "Show or hide desktop lyrics";
+"显示或隐藏菜单栏歌词" = "Show or hide menu bar lyrics";
+"打开歌词窗口" = "Open lyrics window";
+"打开搜索窗口" = "Search lyrics";
+"换一份歌词" = "Try another version of the lyrics";
+"把歌词写入 Apple Music" = "Save lyrics to Apple Music";
+"歌词提前 0.1 秒" = "Show lyrics 0.1 s earlier";
+"歌词延后 0.1 秒" = "Show lyrics 0.1 s later";
+"未设置" = "Not Set";
+"按下组合键…" = "Press Keys…";
+"空格" = "Space";
+"在任何应用里都有效。点一下再按组合键，按 ⌫ 清除。" = "Shortcuts work in any app. Click one, then press the keys you want. Press ⌫ to clear it.";
+
+/* 搜索窗口 */
+"搜索歌词" = "Search Lyrics";
+"歌名 - 歌手" = "Title - Artist";
+"用于：%@ · %@" = "For: %@ · %@";
+"使用这份歌词" = "Use These Lyrics";
+"正在使用" = "In use";
+"连接歌词服务失败" = "Can’t Reach Lyrics Service";
+"检查网络后再搜一次。" = "Check your internet connection and search again.";
+"没有找到" = "No Results";
+"试试只填歌名，或换一种写法。" = "Try the title on its own, or a different spelling.";
+"选一份歌词预览" = "Select Lyrics to Preview";
+"逐字" = "Word by word";
+"逐行" = "Line by line";
+"带译文" = "Translated";
+
+/* 歌词窗口 */
+"播放音乐后，歌词会出现在这里" = "Play some music and the lyrics will appear here.";
+"读不出这个文件里的歌词" = "Couldn’t Read Lyrics from This File";
+"支持 LRC、LRCX 和 TTML，而且要有歌曲正在播放。" = "Seedee can read LRC, LRCX, and TTML files. A song must be playing.";
+"窗口置顶" = "Keep on Top";
+
+/* Apple Music */
+"已经切到别的歌，没有写入。" = "The song changed, so the lyrics weren’t saved.";
+"请在“系统设置 › 隐私与安全性 › 自动化”里允许 Seedee 控制 Music。" = "Allow Seedee to control Music in System Settings › Privacy & Security › Automation.";
+
+/* 主界面的读屏说明 */
+"播放位置，转动碟片" = "Playback position, turn the disc";
+"打开设置" = "Open Settings";
+"翻译" = "Translation";
+"单曲循环" = "Repeat one";
+"歌词偏移，每格 0.05 秒" = "Lyrics offset, 0.05 seconds per step";
+"偏移归零" = "Reset offset";
+"点字对齐" = "Tap to sync";
+"歌词晚 0.05 秒" = "0.05 seconds later";
+"歌词早 0.05 秒" = "0.05 seconds earlier";
+"完成" = "Done";
+"上一首" = "Previous track";
+"下一首" = "Next track";
+"播放或暂停" = "Play or pause";
+"偏移 %@ 秒" = "Offset %@ seconds";
+"时间 %1$@，第 %2$@ 句" = "Time %1$@, line %2$@";
+
+/* 编辑菜单 */
+"编辑" = "Edit";
+"撤销" = "Undo";
+"重做" = "Redo";
+"剪切" = "Cut";
+"拷贝" = "Copy";
+"粘贴" = "Paste";
+"全选" = "Select All";
+"关闭窗口" = "Close Window";
