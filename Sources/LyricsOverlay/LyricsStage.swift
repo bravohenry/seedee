@@ -80,7 +80,7 @@ public enum LyricsMode: String, Codable, CaseIterable, Sendable {
         switch self {
         case .classic: "经典"
         case .list: "列表"
-        case .ticker: "屏显"
+        case .ticker: "跑马灯"
         }
     }
 }

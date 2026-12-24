@@ -1,1 +1,1 @@
-"NSAppleEventsUsageDescription" = "用来把歌词写入 Apple Music、读取歌曲文件旁边的歌词，以及校准 Spotify 的播放进度、切换它的随机和循环。";
+"NSAppleEventsUsageDescription" = "用于将歌词写入 Apple Music、读取歌曲所在文件夹中的同名歌词，以及读取 Spotify 的播放进度、控制随机和循环播放。";

@@ -9,6 +9,7 @@ struct Sprite {
 }
 
 /// 主面板上每个零件的样子。数值来自设计线程的 `panel.md`，单位是设计稿上的点，原点在左上角，y 向下。
+/// 深色模式是灰色面板，浅色模式是白色面板，排版一样，颜色和光影各有一套。
 /// 每个零件按最后显示的像素画成一张图存起来，之后只移动、旋转和淡入淡出。
 @MainActor
 final class PanelArt {
@@ -28,6 +29,7 @@ final class PanelArt {
 
     /// 设计稿上的一点是多少像素。
     let scale: CGFloat
+    let isDark: Bool
     let isEnglish: Bool
     private let isTraditional: Bool
     private var isRetina: Bool { scale >= 1.5 }
@@ -35,23 +37,36 @@ final class PanelArt {
     private var hair: CGFloat { snapped(isRetina ? 0.5 : 1) }
     /// 窗和键槽外面一圈黑边。要和细边一样宽，紧贴着它的亮边才不会化开。
     private var gap: CGFloat { isRetina ? hair : 0.5 }
-    private var lip: Ink { .white(isRetina ? 0.28 : 0.2) }
+    /// 零件下沿的亮边。
+    private var lip: Ink { .white(isDark ? (isRetina ? 0.28 : 0.2) : (isRetina ? 0.8 : 0.7)) }
+    /// 字和图标下沿的亮边。
+    private var glint: Ink { .white(isDark ? 0.26 : 0.9) }
+    private func pick<Value>(dark: Value, light: Value) -> Value { isDark ? dark : light }
+    /// 白面板上的影子，略带冷色，比纯黑轻。
+    private func dim(_ alpha: CGFloat) -> Ink { Ink(0x17171C, alpha) }
+    /// 白面板上凸起的零件投下的影子。灯在上方偏左，零件越高，影子越远、越散、越淡。
+    private func fall(_ height: CGFloat) -> [Painter.Shadow] {
+        [
+            .outer(0.1, 0.4, 0.8, 0, dim(0.26)), .outer(height * 0.14, height * 0.4, height * 0.7, 0, dim(0.14)),
+            .outer(height * 0.4, height * 1.15, height * 2.4, -height * 0.25, dim(0.14)),
+        ]
+    }
     /// 碟一直在转，1 倍屏上也按 2 倍画，边缘才不会抖。
     private var discScale: CGFloat { max(2, scale) }
 
     private var cache: [String: Sprite] = [:]
     private static var current: PanelArt?
 
-    /// 主面板用的，只为当前的屏幕倍数留一份，再打开面板时不用重画。
-    static func shared(scale: CGFloat) -> PanelArt {
-        if let current, current.scale == scale { return current }
-        let art = PanelArt(scale: scale)
+    /// 主面板用的，只为当前的屏幕倍数和深浅留一份，再打开面板时不用重画。
+    static func shared(scale: CGFloat, isDark: Bool) -> PanelArt {
+        if let current, current.scale == scale, current.isDark == isDark { return current }
+        let art = PanelArt(scale: scale, isDark: isDark)
         current = art
         return art
     }
 
-    init(scale: CGFloat) {
-        self.scale = scale
+    init(scale: CGFloat, isDark: Bool = true) {
+        (self.scale, self.isDark) = (scale, isDark)
         let language = Bundle.main.preferredLocalizations.first ?? "en"
         isEnglish = !language.hasPrefix("zh")
         isTraditional = language.contains("Hant")
@@ -131,7 +146,7 @@ final class PanelArt {
 
     /// 刻进板里的字：光从上面来，下沿有一道亮边。
     private func etch(_ painter: Painter, _ text: String, _ style: TextStyle, at baseline: CGPoint) {
-        if isRetina { painter.draw(style.line(text, ink: .white(0.26)), at: CGPoint(x: baseline.x, y: baseline.y + hair)) }
+        if isRetina { painter.draw(style.line(text, ink: glint), at: CGPoint(x: baseline.x, y: baseline.y + hair)) }
         painter.draw(style.line(text), at: baseline)
     }
 
@@ -178,7 +193,9 @@ final class PanelArt {
             painter.box(
                 CGRect(origin: .zero, size: Self.size), radius: MainPanelDesign.cornerRadius,
                 fills: [
-                    .linear(160, [(0, Ink(0xD0CFD3)), (0.26, Ink(0xC0BFC3)), (0.6, Ink(0xACABAE)), (1, Ink(0x9A999B))]), sand,
+                    .linear(160, pick(
+                        dark: [(0, Ink(0xD0CFD3)), (0.26, Ink(0xC0BFC3)), (0.6, Ink(0xACABAE)), (1, Ink(0x9A999B))],
+                        light: [(0, Ink(0xFAFAFA)), (0.26, Ink(0xF5F5F5)), (0.6, Ink(0xEEEEEE)), (1, Ink(0xE6E6E6))])), sand,
                 ].compactMap(\.self),
                 shadows: [
                     .inner(0, 1, 0, 0, .white(0.6)), .inner(1, 0, 0, 0, .white(0.3)),
@@ -206,17 +223,18 @@ final class PanelArt {
     }
 
     private func washer(_ painter: Painter, _ origin: CGPoint) {
+        let cast: [Painter.Shadow] = isDark ? [.outer(0.5, 1, 0.5, 0, .black(0.26)), .outer(1.5, 2.5, 3, 0, .black(0.2))] : fall(1.4)
+        let hole: [Painter.Shadow] = isDark
+            ? [.inner(1, 1.5, 1.5, 0, .black(0.45)), .outer(0, 0, 0, 0.5, .black(0.22))]
+            : [.inner(0.4, 1.3, 1.5, 0, dim(0.4)), .outer(0, 0, 0, 0.5, dim(0.18)), .outer(0.1, 0.5, 0, 0.4, .white(0.8))]
         painter.box(
             CGRect(origin: origin, size: CGSize(width: 12, height: 12)), radius: 6,
             fills: [.linear(150, [(0, Ink(0xF4F3F5)), (0.45, Ink(0xD6D5D8)), (1, Ink(0xAAA9AC))])],
-            shadows: [
-                .inner(-0.5, -0.5, 0.5, 0, .black(0.18)), .outer(0, 0, 0, 0.5, .black(0.12)),
-                .outer(0.5, 1, 0.5, 0, .black(0.26)), .outer(1.5, 2.5, 3, 0, .black(0.2)),
-            ])
+            shadows: [.inner(-0.5, -0.5, 0.5, 0, .black(0.18)), .outer(0, 0, 0, 0.5, .black(0.12))] + cast)
         painter.box(
             CGRect(x: origin.x + 2.75, y: origin.y + 2.75, width: 6.5, height: 6.5), radius: 3.25,
             fills: [.linear(150, [(0, Ink(0x6C6B6E)), (1, Ink(0x949396))])],
-            shadows: [.inner(1, 1.5, 1.5, 0, .black(0.45)), .outer(0, 0, 0, 0.5, .black(0.22))])
+            shadows: hole)
     }
 
     /// 碟下面压出的圆坑，方便手指扣住碟沿。
@@ -224,32 +242,70 @@ final class PanelArt {
         let center = CGPoint(x: Self.discFrame.midX, y: Self.discFrame.midY)
         func fade(_ stops: [(radius: CGFloat, alpha: CGFloat)]) -> [(CGFloat, Ink)] { stops.map { ($0.radius / 149, Ink.black($0.alpha)) } }
         // 碟沿贴着坑底的短影，和碟顺着光投到坑底的长影。
-        let contact = fade([(0, 0.3), (142, 0.3), (144.5, 0.14), (147, 0.05), (149, 0)])
-        let cast = fade([(0, 0.2), (136, 0.2), (140, 0.12), (144, 0.05), (149, 0)])
+        let contact = fade(pick(
+            dark: [(0, 0.3), (142, 0.3), (144.5, 0.14), (147, 0.05), (149, 0)],
+            light: [(0, 0.18), (142, 0.18), (144.5, 0.08), (147, 0.03), (149, 0)]))
+        let cast = fade(pick(
+            dark: [(0, 0.2), (136, 0.2), (140, 0.12), (144, 0.05), (149, 0)],
+            light: [(0, 0.1), (132, 0.1), (138, 0.06), (144, 0.02), (149, 0)]))
+        let shift = pick(dark: CGPoint(x: 9, y: 18), light: CGPoint(x: 6, y: 17))
         let fills: [Painter.Fill?] = [
-            .linear(150, [(0, Ink(0x7C7B7E)), (0.5, Ink(0x9A999C)), (1, Ink(0xADACAF))]),
+            .linear(150, pick(
+                dark: [(0, Ink(0x7C7B7E)), (0.5, Ink(0x9A999C)), (1, Ink(0xADACAF))],
+                light: [(0, Ink(0xCACACC)), (0.5, Ink(0xDCDCDD)), (1, Ink(0xECECED))])),
             .radial(center, radius: 149, contact),
-            .radial(CGPoint(x: center.x + 9, y: center.y + 18), radius: 149, cast),
+            .radial(CGPoint(x: center.x + shift.x, y: center.y + shift.y), radius: 149, cast),
             sand,
         ]
-        painter.box(
-            rect, radius: 28, fills: fills.compactMap(\.self),
-            shadows: [
+        let shadows: [Painter.Shadow] = isDark
+            ? [
                 .inner(0, 0, 0, 0.5, .black(0.5)), .inner(1.5, 2, 1, 0, .black(0.36)), .inner(0, 3, 2, 0, .black(0.42)),
                 .inner(5, 8, 10, 0, .black(0.42)), .inner(-1, -1.5, 0, 0, .white(0.85)),
-            ])
+            ]
+            : [
+                .inner(0, 0, 0, 0.4, dim(0.16)), .inner(0.4, 1.1, 1.2, 0, dim(0.34)), .inner(1.8, 5, 9, 0, dim(0.26)),
+                .outer(0.2, 0.7, 0, 0, lip),
+            ]
+        painter.box(rect, radius: 28, fills: fills.compactMap(\.self), shadows: shadows)
     }
 
     // MARK: 键
 
-    func slot(isSmall: Bool, isPressed: Bool) -> Sprite {
+    /// 键帽在槽里的位置。灰面板上右下多露一点黑槽，当作键的影子；白面板的槽是浅色的，四边露得一样宽，正好是整像素。
+    private func capRect(side: CGFloat) -> CGRect {
+        if isDark { return CGRect(x: 1, y: 1, width: side - 2.5, height: side - 3) }
+        let inset = snapped(1.5)
+        return CGRect(x: 0, y: 0, width: snapped(side), height: snapped(side)).insetBy(dx: inset, dy: inset)
+    }
+
+    func slot(_ tone: Tone, isSmall: Bool, isPressed: Bool) -> Sprite {
         let side: CGFloat = isSmall ? 30 : 40
+        guard isDark else { return lightSlot(tone, side: side, isPressed: isPressed) }
         return sprite("slot \(isSmall) \(isPressed)", CGRect(x: -10, y: -10, width: side + 24, height: side + 24)) { painter in
             painter.box(
                 CGRect(x: 0, y: 0, width: side, height: side), radius: 0.5, fills: [.color(Ink(0x050505))],
                 shadows: [.outer(0, 0, 0, gap, .black(0.6)), .outer(0, hair, 0, gap, lip)] + (isPressed
                     ? [.outer(1, 1.5, 1.5, 0, .black(0.22)), .outer(1.5, 3, 4, -1, .black(0.2))]
                     : [.outer(2, 2.5, 2, 0, .black(0.36)), .outer(3.5, 5, 6, -1, .black(0.34))]))
+        }
+    }
+
+    /// 白键的槽是浅灰，深色键的槽是深灰，都是上沿暗、下沿亮。
+    private func lightSlot(_ tone: Tone, side: CGFloat, isPressed: Bool) -> Sprite {
+        let isWhite = tone == .gray
+        return sprite("slot \(isWhite) \(side) \(isPressed)", CGRect(x: -14, y: -14, width: side + 36, height: side + 40)) { painter in
+            let slot = CGRect(x: 0, y: 0, width: snapped(side), height: snapped(side))
+            let shades: [(CGFloat, Ink)] = isWhite
+                ? [(0, Ink(0x86868A)), (0.1, Ink(0xAEAEB1)), (1, Ink(0xD2D2D4))]
+                : [(0, Ink(0x121213)), (0.15, Ink(0x242426)), (1, Ink(0x3C3C3F))]
+            let edges: [Painter.Shadow] = [
+                .inner(0.3, 1, 1, 0, dim(0.4)), .outer(0, 0, 0, gap, dim(isWhite ? 0.14 : 0.22)), .outer(0, hair, 0, gap, lip),
+            ]
+            painter.box(slot, radius: 0.5, fills: [.linear(180, shades)], shadows: edges + fall(isPressed ? 2 : 4.5))
+            // 键帽落在槽里的影子，只在槽里看得见。
+            painter.clipped(to: CGPath(rect: slot, transform: nil)) {
+                painter.box(capRect(side: side), radius: 3, shadows: [.outer(0.1, 0.3, 0.6, 0, dim(0.5)), .outer(0.5, 1.3, 1.8, 0, dim(0.42))])
+            }
         }
     }
 
@@ -266,26 +322,26 @@ final class PanelArt {
             }
         }
         return sprite(key + "\(state)", area) { painter in
-            let rect = CGRect(x: 1, y: 1, width: side - 2.5, height: side - 3)
+            let rect = capRect(side: side)
             // 1 倍屏上右边落在半个像素上会和暗边叠成一条黑线，所以补满一个像素。字和图标仍按原来的宽度摆。
-            let shape = snapped(isRetina ? rect : CGRect(x: 1, y: 1, width: side - 2, height: side - 3))
+            let shape = snapped(isRetina || !isDark ? rect : CGRect(x: 1, y: 1, width: side - 2, height: side - 3))
             let base = switch tone {
             case .black: Ink(0x1F1E1F)
-            case .gray: Ink(0xB2B1B2)
+            case .gray: pick(dark: Ink(0xB2B1B2), light: .white())
             case .blue: Ink(0x142650)
             }
             let isBlack = tone == .black
             let shades: [(CGFloat, Ink)] = [
                 (0, base.mixed(0.86, with: .white())), (0.14, base), (isBlack ? 0.88 : 0.72, base),
-                (1, base.mixed(isBlack ? 0.92 : 0.88, with: .black())),
+                (1, base.mixed(isBlack ? 0.92 : tone == .gray && !isDark ? 0.95 : 0.88, with: .black())),
             ]
             let fills = [Painter.Fill.linear(180, shades), tone == .gray ? sand : darkSand].compactMap(\.self)
-            painter.box(shape, radius: 3, fills: fills, shadows: Self.edges(tone))
+            painter.box(shape, radius: 3, fills: fills, shadows: edges(tone))
             draw(face, on: painter, rect, tone, base, isSmall: isSmall, isEnabled: state == .normal)
         }
     }
 
-    private static func edges(_ tone: Tone) -> [Painter.Shadow] {
+    private func edges(_ tone: Tone) -> [Painter.Shadow] {
         if tone == .black {
             // 高光是柔的，顺着圆角走，不是一条硬线。
             return [
@@ -294,11 +350,13 @@ final class PanelArt {
                 .outer(0, 0, 0, 0.5, .black(0.5)),
             ]
         }
-        let (light, dark) = tone == .gray ? (Ink(0xE6E5E6), Ink(0x7A797A)) : (Ink(0x4A63A0), Ink(0x060D20))
+        let isWhite = tone == .gray && !isDark
+        let (light, dark) = isWhite ? (Ink.white(), Ink(0xC6C6C7))
+            : tone == .gray ? (Ink(0xE6E5E6), Ink(0x7A797A)) : (Ink(0x4A63A0), Ink(0x060D20))
         return [
             .inner(0, 1, 0, 0, light), .inner(0, 2, 2, -1, light.faded(0.6)), .inner(1, 0, 0, 0, light.faded(0.4)),
             .inner(-1, 0, 0, 0, dark.faded(0.5)), .inner(0, -1, 0, 0, dark), .inner(0, -4, 4, -3, dark),
-            .outer(0, 0, 0, 0.5, .black(0.5)),
+            .outer(0, 0, 0, 0.5, .black(isWhite ? 0.28 : 0.5)),
         ]
     }
 
@@ -339,17 +397,17 @@ final class PanelArt {
         switch face {
         case .word(let word):
             text = word
-            if isEnglish { baseline = CGPoint(x: cap.midX - TextStyle.width(style.line(text)) / 2, y: isRetina ? 12 : 13) }
+            if isEnglish { baseline = CGPoint(x: cap.midX - TextStyle.width(style.line(text)) / 2, y: cap.minY + (isRetina ? 11 : 12)) }
         default:
             text = "A文"
-            if isEnglish { baseline.y = 13 }
+            if isEnglish { baseline.y = cap.minY + 12 }
         }
         if isEnabled {
             if tone != .gray {
                 painter.draw(style.line(text, ink: .black()), at: CGPoint(x: baseline.x, y: baseline.y - hair))
                 painter.draw(style.line(text, ink: .white(0.16)), at: CGPoint(x: baseline.x, y: baseline.y + hair))
             } else if isRetina {
-                painter.draw(style.line(text, ink: .white(0.26)), at: CGPoint(x: baseline.x, y: baseline.y + hair))
+                painter.draw(style.line(text, ink: glint), at: CGPoint(x: baseline.x, y: baseline.y + hair))
             }
         }
         painter.draw(style.line(text, ink: ink), at: baseline)
@@ -503,38 +561,46 @@ final class PanelArt {
 
     func lamp(isOn: Bool) -> Sprite {
         sprite("lamp \(isOn)", CGRect(x: -1, y: -1, width: 8, height: 8)) { painter in
+            let edge: [Painter.Shadow] = isDark
+                ? [.outer(0.5, 0.5, 0, 0, .white(0.55)), .outer(-0.3, -0.3, 0, 0, .black(0.18))]
+                : [.outer(0.2, 0.6, 0, 0, .white(0.9)), .outer(-0.1, -0.3, 0, 0, dim(0.16))]
             painter.box(
                 CGRect(x: 0, y: 0, width: 6, height: 6), radius: 3,
                 fills: [.radial(CGPoint(x: 3.72, y: 3.96), radius: 5.43, isOn
                     ? [(0, Ink(0xFF5A36)), (0.6, Ink(0xF2341A)), (1, Ink(0xD42A10))]
                     : [(0, Ink(0x626164)), (0.7, Ink(0x444345)), (1, Ink(0x3A393B))])],
-                shadows: [
-                    .inner(0.8, 0.8, 1, 0, isOn ? Ink(0x6E0A00, 0.55) : .black(0.6)),
-                    .outer(0.5, 0.5, 0, 0, .white(0.55)), .outer(-0.3, -0.3, 0, 0, .black(0.18)),
-                ])
+                shadows: [.inner(0.8, 0.8, 1, 0, isOn ? Ink(0x6E0A00, 0.55) : .black(0.6))] + edge)
         }
     }
 
     var knobBowl: Sprite {
-        sprite("bowl", CGRect(x: 0, y: 0, width: 40, height: 40)) { painter in
+        sprite("bowl", CGRect(x: 0, y: 0, width: 40, height: 40).insetBy(dx: isDark ? 0 : -2, dy: isDark ? 0 : -2)) { painter in
+            let hollow: [Painter.Shadow] = isDark
+                ? [
+                    .inner(0, 0, 0, 0.5, .black(0.45)), .inner(1, 1.5, 1, 0, .black(0.22)), .inner(2, 4, 6, 0, .black(0.18)),
+                    .inner(-1, -1, 0, 0, .white(0.55)),
+                ]
+                : [
+                    .inner(0, 0, 0, 0.4, dim(0.2)), .inner(0.3, 1, 1, 0, dim(0.26)), .inner(1.5, 4.2, 8, 0, dim(0.18)),
+                    .outer(0.2, 0.7, 0, 0, lip),
+                ]
+            let cast: [Painter.Shadow] = isDark
+                ? [.outer(1, 2, 2, 0, .black(0.4)), .outer(3, 6, 6, 0, .black(0.3)), .outer(6, 10, 10, 0, .black(0.16))]
+                : fall(6)
             painter.box(
                 CGRect(x: 0, y: 0, width: 40, height: 40), radius: 20,
                 fills: [
-                    .radial(CGPoint(x: 20.8, y: 21.6), radius: 18.4, [
-                        (0, Ink(0x8B8A8D)), (0.42, Ink(0x8B8A8D)), (0.72, Ink(0xA09FA2)), (0.97, Ink(0xB6B5B8)),
-                    ]), sand,
+                    .radial(CGPoint(x: 20.8, y: 21.6), radius: 18.4, pick(
+                        dark: [(0, Ink(0x8B8A8D)), (0.42, Ink(0x8B8A8D)), (0.72, Ink(0xA09FA2)), (0.97, Ink(0xB6B5B8))],
+                        light: [(0, Ink(0xB2B2B4)), (0.42, Ink(0xB2B2B4)), (0.72, Ink(0xC8C8CA)), (0.97, Ink(0xDBDBDC))])), sand,
                 ].compactMap(\.self),
-                shadows: [
-                    .inner(0, 0, 0, 0.5, .black(0.45)), .inner(1, 1.5, 1, 0, .black(0.22)), .inner(2, 4, 6, 0, .black(0.18)),
-                    .inner(-1, -1, 0, 0, .white(0.55)),
-                ])
+                shadows: hollow)
             painter.box(
                 CGRect(x: 10.4, y: 10.4, width: 19.2, height: 19.2), radius: 9.6,
                 fills: [.linear(170, [(0, Ink(0x6A696A)), (0.45, Ink(0x565556)), (1, Ink(0x4B4A4B))])],
                 shadows: [
                     .inner(0, 1, 0, 0, .white(0.22)), .inner(0, -1, 1, 0, .black(0.3)), .outer(0, 0, 0, 0.5, .black(0.55)),
-                    .outer(1, 2, 2, 0, .black(0.4)), .outer(3, 6, 6, 0, .black(0.3)), .outer(6, 10, 10, 0, .black(0.16)),
-                ])
+                ] + cast)
         }
     }
 
@@ -551,7 +617,7 @@ final class PanelArt {
                     return line.copy(strokingWithWidth: thickness, lineCap: .butt, lineJoin: .miter, miterLimit: 10)
                 }
                 let box = CGRect(x: -8, y: -8, width: 56, height: 56)
-                if isRetina { painter.fill(mark(hair), .color(.white(0.26)), box) }
+                if isRetina { painter.fill(mark(hair), .color(glint), box) }
                 painter.fill(mark(0), .color(labelInk.faded(0.8)), box)
             }
         }
@@ -578,21 +644,26 @@ final class PanelArt {
                 ],
                 shadows: [
                     .inner(0, 1.5, 1.5, 0, .black(0.8)), .inner(1, 0, 0, 0, Ink(0xA5A0A0, 0.55)), .inner(-1, 0, 0, 0, Ink(0xB9B4B4, 0.65)),
-                    .outer(0, 0, 0, 0.5, .black(0.6)), .outer(0, 1, 0, 0.25, .white(0.6)),
+                    .outer(0, 0, 0, 0.5, .black(0.6)), isDark ? .outer(0, 1, 0, 0.25, .white(0.6)) : .outer(0, hair, 0, 0.5, lip),
                 ])
         }
     }
 
     var switchLever: Sprite {
         sprite("lever", CGRect(x: -16, y: -8, width: 52, height: 56)) { painter in
+            let cast: [Painter.Shadow] = isDark
+                ? [
+                    .inner(0, -1, 0, 0, Ink(0x781804, 0.6)), .outer(0, 0, 0, 0.5, Ink(0x460C00, 0.7)), .outer(0, 3, 2, 0, .black(0.6)),
+                    .outer(1, 7, 6, 0, .black(0.55)), .outer(2, 11, 10, -2, .black(0.35)),
+                ]
+                : [
+                    .inner(-0.1, -0.8, 1, 0, Ink(0x781804, 0.6)), .outer(0, 0, 0, 0.5, Ink(0x460C00, 0.7)),
+                    .outer(0.4, 1.4, 1.6, 0, .black(0.5)), .outer(1.4, 4, 6, -1, .black(0.26)),
+                ]
             painter.box(
                 CGRect(x: 0, y: 0, width: 17, height: 16), radius: 2.5,
                 fills: [.linear(180, [(0, Ink(0xF6905E)), (0.09, Ink(0xE8440F)), (0.86, Ink(0xE63C0D)), (1, Ink(0xB02C0A))])],
-                shadows: [
-                    .inner(0, 1, 0, 0, Ink(0xFFAF82, 0.55)), .inner(0, -1, 0, 0, Ink(0x781804, 0.6)),
-                    .outer(0, 0, 0, 0.5, Ink(0x460C00, 0.7)), .outer(0, 3, 2, 0, .black(0.6)), .outer(1, 7, 6, 0, .black(0.55)),
-                    .outer(2, 11, 10, -2, .black(0.35)),
-                ])
+                shadows: [.inner(0, 1, 0, 0, Ink(0xFFAF82, 0.55))] + cast)
         }
     }
 
@@ -615,10 +686,15 @@ final class PanelArt {
 
     var discShadow: Sprite {
         sprite("disc shadow", CGRect(x: -20, y: -10, width: 344, height: 350)) { painter in
-            painter.box(CGRect(x: 0, y: 0, width: 284, height: 284), radius: 142, shadows: [
-                .outer(0, 0, 0, 0.5, .black(0.22)), .outer(1, 2, 3, 0, .black(0.18)), .outer(4, 8, 12, 0, .black(0.3)),
-                .outer(14, 26, 40, -6, .black(0.26)),
-            ])
+            painter.box(CGRect(x: 0, y: 0, width: 284, height: 284), radius: 142, shadows: isDark
+                ? [
+                    .outer(0, 0, 0, 0.5, .black(0.22)), .outer(1, 2, 3, 0, .black(0.18)), .outer(4, 8, 12, 0, .black(0.3)),
+                    .outer(14, 26, 40, -6, .black(0.26)),
+                ]
+                : [
+                    .outer(0, 0, 0, 0.5, dim(0.16)), .outer(0.4, 1.2, 2, 0, dim(0.2)), .outer(2.2, 6, 11, -1, dim(0.15)),
+                    .outer(5.5, 16, 32, -7, dim(0.15)),
+                ])
         }
     }
 
@@ -638,7 +714,7 @@ final class PanelArt {
         let rim = CGMutablePath()
         rim.addPath(Painter.circle(center, 142))
         rim.addPath(Painter.circle(center, 138))
-        painter.fill(rim, .color(Ink(0x3C3A38, 0.45)), whole)
+        painter.fill(rim, .color(pick(dark: Ink(0x3C3A38, 0.45), light: Ink(0xC6C6CA, 0.92))), whole)
         painter.clipped(to: Painter.circle(center, 138.15)) {
             if let cover {
                 painter.context.interpolationQuality = .high
@@ -744,7 +820,9 @@ final class PanelArt {
             ]
             painter.fill(Self.shineRing, .conic(from: -26, glints.map { ($0.0 / 360, $0.1.faded(0.2)) }), Self.shineBox)
             let edge = Self.joined(Painter.circle(Self.discCenter, 142), Painter.circle(Self.discCenter, 140))
-            let shades: [CGFloat] = [0.5, 0.42, 0.36, 0.56, 0.66, 0.16, 0.1, 0.03, 0.5]
+            let shades: [CGFloat] = isDark
+                ? [0.5, 0.42, 0.36, 0.56, 0.66, 0.16, 0.1, 0.03, 0.5]
+                : [0.16, 0.24, 0.34, 0.44, 0.42, 0.24, 0.1, 0.03, 0.16]
             painter.fill(edge, .conic(from: 0, shades.enumerated().map { (CGFloat($0) / 8, Ink(0x141314, $1)) }), whole)
 
             // 压盘的台阶。以碟心为原点。

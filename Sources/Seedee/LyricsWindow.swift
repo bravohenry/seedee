@@ -32,7 +32,7 @@ struct LyricsWindowView: View {
             isImportFailed = !isImported
             return isImported
         } isTargeted: { isDropTarget = $0 }
-        .alert("读不出这个文件里的歌词", isPresented: $isImportFailed) {} message: {
+        .alert("无法导入歌词", isPresented: $isImportFailed) {} message: {
             Text("支持 LRC、LRCX 和 TTML，而且要有歌曲正在播放。")
         }
         .navigationTitle(controller.track?.title ?? String(localized: "歌词"))

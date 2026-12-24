@@ -1,1 +1,1 @@
-"NSAppleEventsUsageDescription" = "Seedee uses this to save lyrics to Apple Music, to read lyrics files stored next to your songs, to keep lyrics in time with Spotify, and to switch its shuffle and repeat.";
+"NSAppleEventsUsageDescription" = "Seedee saves lyrics to Apple Music and reads matching lyrics files in the same folder as your songs. It also reads Spotify’s playback position and controls shuffle and repeat.";

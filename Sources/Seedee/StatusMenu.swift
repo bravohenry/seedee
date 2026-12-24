@@ -22,12 +22,12 @@ extension SeedeeApp: NSMenuDelegate {
             menu.addItem(.separator())
             if controller.found != nil { menu.addItem(item("歌词不对，换一份") { $0.perform(.tryAnother) }) }
             menu.addItem(item("搜索歌词…") { $0.perform(.search) })
-            menu.addItem(submenu("本歌提前量：\(controller.offset, specifier: "%+.2f") 秒", [
+            menu.addItem(submenu("这首歌的偏移：\(controller.offset, specifier: "%+.2f") 秒", [
                 item("提前 0.1 秒") { $0.perform(.earlier) },
                 item("延后 0.1 秒") { $0.perform(.later) },
                 item("归零") { $0.controller.offset = 0 },
             ]))
-            var more = [item("重新自动查找") { $0.controller.reset() }]
+            var more = [item("清除选择并重新查找") { $0.controller.reset() }]
             if controller.status != .hidden {
                 more.append(item("这首歌不显示歌词") { $0.controller.hideTrack() })
                 if track?.album.isEmpty == false { more.append(item("这张专辑不显示歌词") { $0.controller.hideAlbum() }) }

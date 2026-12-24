@@ -529,7 +529,7 @@ extension LyricsController {
         switch status {
         case .idle: nil
         case .searching: String(localized: "正在查找歌词…")
-        case .notFound: String(localized: "没有找到同步歌词")
+        case .notFound: String(localized: "没有找到歌词")
         case .instrumental: String(localized: "纯音乐，没有歌词")
         case .hidden: String(localized: "已设为不显示歌词")
         case .offline: String(localized: "连接歌词服务失败，稍后自动重试")
@@ -544,7 +544,7 @@ extension FoundLyrics {
     /// `source` 会存盘，所以显示时才翻译。
     var sourceName: String {
         switch source {
-        case "导入": String(localized: "导入")
+        case "导入": String(localized: "导入的文件")
         case "本地文件": String(localized: "本地文件")
         case "网易云音乐": String(localized: "网易云音乐")
         case "QQ 音乐": String(localized: "QQ 音乐")

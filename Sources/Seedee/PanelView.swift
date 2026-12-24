@@ -62,10 +62,10 @@ final class PanelView: NSView {
         var word: String.LocalizationValue {
             switch self {
             case .classic: "经典"
-            case .bare: "无底"
+            case .bare: "描边"
             case .vertical: "竖排"
             case .list: "列表"
-            case .ticker: "屏显"
+            case .ticker: "跑马灯"
             }
         }
     }
@@ -114,6 +114,11 @@ final class PanelView: NSView {
         window.makeFirstResponder(self)
     }
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        if window != nil { rebuildIfNeeded() }
+    }
+
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         if window != nil { rebuildIfNeeded() }
@@ -131,11 +136,12 @@ final class PanelView: NSView {
 
     // MARK: 摆放
 
-    /// 换到倍数不同的屏幕时，全部按新的倍数重画。
+    /// 换到倍数不同的屏幕，或系统换了深浅模式，全部重画。
     private func rebuildIfNeeded() {
         let scale = (window?.backingScaleFactor ?? 2) * zoom
-        guard art?.scale != scale else { return }
-        let art = PanelArt.shared(scale: scale)
+        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        guard art?.scale != scale || art?.isDark != isDark else { return }
+        let art = PanelArt.shared(scale: scale, isDark: isDark)
         self.art = art
         canvas.sublayers = nil
         subviews.dropFirst().forEach { $0.removeFromSuperview() }
@@ -325,7 +331,7 @@ final class PanelView: NSView {
         case .classic, .bare, .vertical:
             overlay.mode = .classic
             overlay.isVertical = style == .vertical
-            // 竖排时保留有没有底板的选择，只有明确选了经典或无底才改。
+            // 竖排时保留有没有底板的选择，只有明确选了经典或描边才改。
             if style != .vertical { overlay.isBare = style == .bare }
         }
         settings.value.overlay = overlay
@@ -399,16 +405,15 @@ final class PanelView: NSView {
         switch controller.status {
         case .searching: return PanelArt.word("正在找歌词")
         case .hidden: return PanelArt.word("这首歌不显示歌词")
-        case .instrumental: return PanelArt.word("纯音乐")
+        case .instrumental: return PanelArt.word("纯音乐 · 没有歌词")
         case .offline: return PanelArt.word("连不上歌词服务")
         case .showing(_, let isWordSynced):
-            let isTranslated = controller.lyrics?.lines.contains { $0.translation?.isEmpty == false } == true
-            return switch (isWordSynced, isTranslated) {
-            case (true, true): PanelArt.word("逐字，有翻译")
-            case (true, false): PanelArt.word("逐字，无翻译")
-            case (false, true): PanelArt.word("逐行，有翻译")
-            case (false, false): PanelArt.word("逐行，无翻译")
-            }
+            let sync = isWordSynced ? PanelArt.word("逐字歌词") : PanelArt.word("逐行歌词")
+            let translations = controller.lyrics?.lines.compactMap(\.translation).filter { !$0.isEmpty } ?? []
+            guard !translations.isEmpty else { return sync }
+            // 中文歌也可能配英文翻译。
+            let isChinese = translations.contains { $0.contains(/\p{Han}/) && !$0.contains(/[\p{Hiragana}\p{Katakana}]/) }
+            return sync + " · " + (isChinese ? PanelArt.word("中文翻译") : PanelArt.word("有翻译"))
         default: return PanelArt.word("没有找到歌词")
         }
     }

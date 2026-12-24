@@ -1,7 +1,7 @@
 import AppKit
 import LyricsCore
 
-/// 屏显模式：一块大小不变的黑玻璃，不透出背景。长句跟着唱到的位置横移。
+/// 跑马灯模式：一块大小不变的黑玻璃，不透出背景。长句跟着唱到的位置横移。
 @MainActor
 final class TickerStage: LyricsStage {
     private static let width: CGFloat = 620

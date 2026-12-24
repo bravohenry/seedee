@@ -94,7 +94,7 @@ struct SearchWindowView: View {
 
     private func detail(of result: FoundLyrics) -> String {
         [result.artist, result.duration.map(Self.time), result.lyrics.isWordSynced ? String(localized: "逐字") : String(localized: "逐行"),
-         result.lyrics.lines.contains { $0.translation != nil } ? String(localized: "带译文") : nil, result.sourceName]
+         result.lyrics.lines.contains { $0.translation != nil } ? String(localized: "有翻译") : nil, result.sourceName]
             .compactMap(\.self).joined(separator: " · ")
     }
 

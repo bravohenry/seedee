@@ -173,8 +173,8 @@ final class PanelKey: PanelButton {
     required init?(coder: NSCoder) { fatalError("不从 nib 加载") }
 
     override func redraw(animated: Bool) {
-        let (slotSprite, capSprite) = (art.slot(isSmall: isSmall, isPressed: state == .pressed), art.cap(tone, isSmall: isSmall, face, state))
-        let origin = state == .pressed ? art.snapped(CGPoint(x: frame.minX + 0.5, y: frame.minY + 1.5)) : frame.origin
+        let (slotSprite, capSprite) = (art.slot(tone, isSmall: isSmall, isPressed: state == .pressed), art.cap(tone, isSmall: isSmall, face, state))
+        let origin = state == .pressed ? art.snapped(CGPoint(x: frame.minX + 0.5, y: frame.minY + (art.isDark ? 1.5 : 0.8))) : frame.origin
         guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             slot.show(slotSprite, at: frame.origin)
             return cap.show(capSprite, at: origin)

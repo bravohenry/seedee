@@ -58,7 +58,7 @@ enum MusicApp {
             process.waitUntilExit()
             guard process.terminationStatus == 0 else {
                 throw ScriptError(message: message.contains("-1743")
-                    ? String(localized: "请在“系统设置 › 隐私与安全性 › 自动化”里允许 Seedee 控制 Music。")
+                    ? String(localized: "请在“系统设置 › 隐私与安全 › 自动化”中允许 Seedee 控制“音乐”。")
                     : message)
             }
             return text.trimmingCharacters(in: .whitespacesAndNewlines)

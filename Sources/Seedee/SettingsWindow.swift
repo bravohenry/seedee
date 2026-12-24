@@ -57,12 +57,12 @@ private struct AppearanceSettings: View {
                 ColorPicker("没唱的字", selection: color(\.textColor), supportsOpacity: false)
                 ColorPicker("唱过的字", selection: color(\.sungColor), supportsOpacity: false)
                 ColorPicker("光晕", selection: color(\.glowColor))
-                // 屏显总是黑玻璃，列表总有底板。
+                // 跑马灯总是黑玻璃，列表总有底板。
                 ColorPicker("底板", selection: color(\.plateColor))
                     .disabled(mode == .ticker || (mode == .classic && settings.value.overlay.isBare))
             }
             Section {
-                Toggle(mode == .classic ? "第二行优先显示译文" : "显示译文", isOn: $settings.value.overlay.prefersTranslation)
+                Toggle(mode == .classic ? "第二行优先显示翻译" : "显示翻译", isOn: $settings.value.overlay.prefersTranslation)
                     .disabled(mode == .classic && settings.value.overlay.isSingleLine)
                 Toggle("给日文汉字注音", isOn: $settings.value.overlay.showsFurigana)
             }
@@ -70,7 +70,7 @@ private struct AppearanceSettings: View {
                 // 列表要能随时点，所以一直在。
                 Toggle("暂停时", isOn: $settings.value.overlay.hidesWhenPaused).disabled(mode == .list)
                 Toggle("鼠标经过时", isOn: $settings.value.overlay.hidesUnderMouse).disabled(mode == .list)
-                Toggle("截屏和屏幕录制时", isOn: $settings.value.overlay.isHiddenFromCapture)
+                Toggle("在截屏和录屏中", isOn: $settings.value.overlay.isHiddenFromCapture)
             }
             Button("恢复默认外观") { settings.value.overlay = OverlayStyle() }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -108,8 +108,8 @@ private struct LyricsSettings: View {
                     Text("转为繁体").tag(Settings.Chinese.traditional)
                 }
                 Stepper(value: $settings.value.globalOffset, step: 0.1, format: .number.precision(.fractionLength(0...2))) {
-                    Text("全部歌词提前（秒）")
-                    Text("蓝牙耳机听起来比歌词慢时，填负数。")
+                    Text("所有歌曲的偏移（秒）")
+                    Text("正数提前，负数延后。蓝牙耳机声音有延迟时，填负数。")
                 }
             }
             Section {
@@ -119,9 +119,9 @@ private struct LyricsSettings: View {
                 Section {
                     // 多行的 TextField 按回车是提交，不是换行。
                     TextEditor(text: rules).font(.body).frame(height: 64)
-                        .accessibilityLabel("另外隐藏")
+                        .accessibilityLabel("隐藏包含以下文字的歌词行")
                 } header: {
-                    Text("另外隐藏")
+                    Text("隐藏包含以下文字的歌词行")
                 } footer: {
                     Text("每行一条。以 / 开头的按正则表达式处理。")
                 }
@@ -189,9 +189,9 @@ private struct PlayerSettings: View {
                 }
             }
             Section("Apple Music") {
-                Toggle("读取歌曲文件旁边的同名歌词", isOn: $settings.value.readsLyricsBesideAudio)
+                Toggle("读取同一文件夹里的同名歌词", isOn: $settings.value.readsLyricsBesideAudio)
                 Toggle("找到歌词后自动写入歌曲", isOn: $settings.value.writesToMusic)
-                Toggle("写入时包含译文", isOn: $settings.value.writesTranslationToMusic)
+                Toggle("写入时包含翻译", isOn: $settings.value.writesTranslationToMusic)
             }
         }
         .alert("无法更改登录时启动", isPresented: Binding { loginError != nil } set: { if !$0 { loginError = nil } }) {

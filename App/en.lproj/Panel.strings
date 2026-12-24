@@ -1,9 +1,9 @@
 /* 印在主面板上的字。位置很窄，与菜单里同名的词译法不同。 */
 "经典" = "CLASSIC";
-"无底" = "BARE";
+"描边" = "OUTLINE";
 "竖排" = "VERTICAL";
 "列表" = "LIST";
-"屏显" = "TICKER";
+"跑马灯" = "TICKER";
 "设置" = "SETUP";
 "时间" = "TIME";
 "第几句" = "LINE";
@@ -14,16 +14,16 @@
 "音量" = "VOLUME";
 "桌面歌词" = "DESKTOP";
 "对齐" = "SYNC";
-"逐字，有翻译" = "WORD SYNC · TRANSLATED";
-"逐字，无翻译" = "WORD SYNC";
-"逐行，有翻译" = "LINE SYNC · TRANSLATED";
-"逐行，无翻译" = "LINE SYNC";
+"逐字歌词" = "WORD BY WORD";
+"逐行歌词" = "LINE BY LINE";
+"中文翻译" = "TRANSLATED";
+"有翻译" = "TRANSLATED";
 "正在找歌词" = "SEARCHING";
 "没有找到歌词" = "NO LYRICS FOUND";
-"纯音乐" = "INSTRUMENTAL";
+"纯音乐 · 没有歌词" = "INSTRUMENTAL · NO LYRICS";
 "这首歌不显示歌词" = "LYRICS HIDDEN";
-"连不上歌词服务" = "LYRICS SERVICE OFFLINE";
-"读不到播放信息" = "CAN’T READ PLAYER";
+"连不上歌词服务" = "CAN’T REACH LYRICS SERVICE";
+"读不到播放信息" = "CAN’T GET PLAYBACK INFO";
 "没有在播放" = "Nothing Playing";
 "全长" = "TOTAL";
 "转动碟片找位置" = "TURN TO SEEK";
