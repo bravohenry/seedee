@@ -16,6 +16,8 @@ final class KaraokeLine {
         var hasGlow = true
         /// 唱过的字自己的光晕，没唱的没有。
         var sungGlow: (color: NSColor, radius: CGFloat)?
+        /// 字底下一圈柔和的深色影子。底板透得出背后的内容，字在浅色和花的地方也要看得清。
+        var shadow: (opacity: CGFloat, radius: CGFloat)?
         /// 没有底板时给字描深色的边。
         var isOutlined = false
         /// 整个版面之后会转 90 度，这里只需要让汉字和假名反向立起来。
@@ -115,7 +117,7 @@ final class KaraokeLine {
             let drawBase = { (hasGlow: Bool) in
                 Self.draw(
                     row.base, at: origin, size: frame.size, scale: scale,
-                    glow: hasGlow ? (style.glowColor, style.glowRadius) : nil, outline: outline)
+                    glow: hasGlow ? (style.glowColor, style.glowRadius) : nil, shadow: style.shadow, outline: outline)
             }
             baseLayer.contents = drawBase(style.hasGlow)
             layer.addSublayer(baseLayer)
@@ -292,7 +294,9 @@ final class KaraokeLine {
         return string
     }
 
-    private static func draw(_ line: CTLine, at origin: CGPoint, size: CGSize, scale: CGFloat, glow: (color: NSColor, radius: CGFloat)?, outline: (line: CTLine, fontSize: CGFloat)? = nil) -> CGImage? {
+    private static func draw(_ line: CTLine, at origin: CGPoint, size: CGSize, scale: CGFloat, glow: (color: NSColor, radius: CGFloat)?,
+        shadow: (opacity: CGFloat, radius: CGFloat)? = nil, outline: (line: CTLine, fontSize: CGFloat)? = nil
+    ) -> CGImage? {
         guard let context = CGContext(
             data: nil, width: Int(ceil(size.width * scale)), height: Int(ceil(size.height * scale)),
             bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -307,6 +311,15 @@ final class KaraokeLine {
             context.setLineJoin(.round)
             context.textPosition = origin
             CTLineDraw(outline.line, context)
+            context.restoreGState()
+        }
+        if let shadow {
+            // 字画在画布外面，只留影子，字的边缘才不会叠粗。
+            context.saveGState()
+            context.setShadow(
+                offset: CGSize(width: size.width * 2 * scale, height: 0), blur: shadow.radius * 2 * scale, color: CGColor(gray: 0, alpha: shadow.opacity))
+            context.textPosition = CGPoint(x: origin.x - size.width * 2, y: origin.y)
+            CTLineDraw(line, context)
             context.restoreGState()
         }
         if let glow {

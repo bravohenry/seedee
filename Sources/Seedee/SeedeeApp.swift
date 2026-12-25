@@ -20,7 +20,8 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
     private var alignsNext = false
     private let volume = SystemVolume()
     private let sounds = PanelSounds(directory: Bundle.main.url(forResource: "Sounds", withExtension: nil))
-    private var playerObservers: [any NSObjectProtocol] = []
+    private var workspaceObservers: [any NSObjectProtocol] = []
+    private var isDisplayAsleep = false
 
     static func main() {
         let app = NSApplication.shared
@@ -45,7 +46,7 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
         statusItem.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
 
         overlay = OverlayWindow(style: settings.value.overlay)
-        overlay.isVisible = settings.value.showsDesktopLyrics
+        updateOverlayVisibility()
         controller = LyricsController(
             library: library, nowPlaying: NowPlayingStream(script: script, framework: framework), settings: settings
         ) { [weak self] in self?.render($0) }
@@ -70,7 +71,7 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
         mainPanel.onOpen = { [weak self] panel, screen in
             self?.sounds.panelOpened()
             self?.stopAligning()
-            self?.controller.artwork.isWanted = true
+            self?.updateArtworkNeed()
             self?.controller.wantsModes = true
             return self?.overlay.enterSpotlight(level: MainPanelDesign.lyricsLevel, avoiding: .init(
                 panel: panel, screen: screen, gap: MainPanelDesign.lyricsGap, minimumGap: MainPanelDesign.minimumLyricsGap,
@@ -78,7 +79,7 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
         }
         mainPanel.onClose = { [weak self] in
             self?.sounds.panelClosed()
-            self?.controller.artwork.isWanted = false
+            self?.updateArtworkNeed()
             self?.controller.wantsModes = false
             self?.overlay.returnHome()
         }
@@ -94,11 +95,20 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
         settings.onChange = { [weak self] in self?.settingsChanged(from: $0, to: $1) }
 
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-            playerObservers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            workspaceObservers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.updateStatusItemVisibility() }
             })
         }
+        for (name, isAsleep) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
+            workspaceObservers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.isDisplayAsleep = isAsleep
+                    self?.updateOverlayVisibility()
+                }
+            })
+        }
         updateStatusItemVisibility()
+        updateArtworkNeed()
     }
 
     func applicationWillTerminate(_ notification: Notification) { controller.stop() }
@@ -112,13 +122,21 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
     private func settingsChanged(from old: Settings, to new: Settings) {
         overlay.style = new.overlay
         sounds.update(isOn: new.playsSounds, volume: new.soundVolume)
-        if overlay.isVisible != new.showsDesktopLyrics { overlay.isVisible = new.showsDesktopLyrics }
+        updateOverlayVisibility()
         if !new.showsDesktopLyrics { stopAligning() }
         if old.shortcuts != new.shortcuts { hotKeys.register(new.shortcuts) }
         windows.setFloating(new.isLyricsWindowPinned, .lyrics)
         updateStatusItemVisibility()
         updateStatusItemTitle()
+        updateArtworkNeed()
         controller.settingsChanged(from: old, to: new)
+    }
+
+    /// 屏幕睡着时常常还在放歌，这时不用画歌词。
+    private func updateOverlayVisibility() { overlay.isVisible = settings.value.showsDesktopLyrics && !isDisplayAsleep }
+
+    private func updateArtworkNeed() {
+        controller.artwork.isWanted = mainPanel.isOpen || (settings.value.showsDesktopLyrics && settings.value.overlay.followsArtwork)
     }
 
     /// 左键打开主界面，右键或按住 Control 点出菜单。

@@ -48,6 +48,8 @@
 "字号" = "Size";
 "歌词" = "Lyrics";
 "没唱的字" = "Text";
+"颜色跟随专辑封面" = "Match album artwork";
+"唱过的字和光晕用封面的颜色。封面是黑白的，或者找不到封面时，用下面选的颜色。" = "Sung text and glow take their color from the cover. The colors below are used when the cover is black and white or missing.";
 "唱过的字" = "Sung text";
 "光晕" = "Glow";
 "去掉底板，给字描边" = "Outline text instead of using a background";

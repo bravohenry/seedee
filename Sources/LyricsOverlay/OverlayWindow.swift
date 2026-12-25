@@ -71,10 +71,12 @@ public final class OverlayWindow {
         }
     }
 
-    public var isVisible: Bool {
-        get { panel.isVisible }
-        set {
-            if newValue { panel.orderFrontRegardless() } else { panel.orderOut(nil) }
+    public var isVisible = false {
+        didSet {
+            guard isVisible != oldValue else { return }
+            // 先画好再露面，给主界面让路时才能一步到位。
+            renderStage()
+            if isVisible { panel.orderFrontRegardless() } else { panel.orderOut(nil) }
             updateHover()
         }
     }
@@ -109,7 +111,8 @@ public final class OverlayWindow {
     }
 
     private func renderStage() {
-        var frame = frame
+        // 看不见时什么都不画，歌词换句也不做事。
+        var frame = isVisible ? frame : LyricsFrame()
         // 移动时用固定文字，暂停或间奏中也有东西可拖。列表本来就一直在。
         if isMovable, style.mode != .list || frame.content == .hidden { frame.content = .message(String(localized: "拖动到想要的位置")) }
         let old = stage.contentFrame

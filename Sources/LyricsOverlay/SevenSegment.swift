@@ -16,6 +16,9 @@ package enum SevenSegment {
         ":": "M1 4.5h1.9v1.9H1zM1 10h1.9v1.9H1z", ".": "M.6 14.2h1.8V16H.6z", "+": "M1.8 7.2h6.4v1.6H1.8zM4.2 4.8h1.6v6.4H4.2z",
     ]
 
+    /// 读数每秒重画一次，解析笔画比画它还贵，所以只解析一次。
+    @MainActor private static let strokePaths = strokes.mapValues(svgPath), markPaths = marks.mapValues(svgPath)
+
     package static func advance(_ character: Character) -> CGFloat { character == ":" || character == "." ? 4 : 10.5 }
 
     /// 白色的读数，斜 6 度。没亮的笔画隐约可见。四周留 `bleed` 放光晕。
@@ -25,7 +28,7 @@ package enum SevenSegment {
 
     package static func width(of text: String) -> CGFloat { text.reduce(0) { $0 + advance($1) } * zoom }
 
-    package static func whiteImage(_ text: String, scale: CGFloat) -> CGImage? {
+    @MainActor package static func whiteImage(_ text: String, scale: CGFloat) -> CGImage? {
         let ink = Ink(0xEAF3FF)
         let area = CGRect(x: -bleed, y: -bleed, width: width(of: text) + bleed * 2, height: height + bleed * 2)
         return Painter.image(area, scale: scale) { painter in
@@ -36,13 +39,14 @@ package enum SevenSegment {
                 let on = digits[character] ?? ""
                 context.setFillColor(ink.faded(0.09).cg)
                 if marks[character] == nil {
-                    for (name, path) in strokes where !on.contains(name) { context.addPath(svgPath(path)) }
+                    for (name, path) in strokePaths where !on.contains(name) { context.addPath(path) }
                     context.fillPath()
                 }
                 context.saveGState()
                 context.setShadow(offset: .zero, blur: 3 * scale, color: ink.faded(0.7).cg)
                 context.setFillColor(ink.cg)
-                context.addPath(svgPath(marks[character] ?? strokes.filter { on.contains($0.key) }.values.joined()))
+                if let mark = markPaths[character] { context.addPath(mark) }
+                for (name, path) in strokePaths where on.contains(name) { context.addPath(path) }
                 context.fillPath()
                 context.restoreGState()
                 context.translateBy(x: advance(character), y: 0)

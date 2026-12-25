@@ -2,7 +2,7 @@ import AppKit
 import LyricsCore
 
 /// 经典模式：外观来自 LyricsX 默认的桌面歌词，字体换成 Geist。
-/// 圆角半透明底板，两行等大的字，唱过的字变成青色；换行时整体上滚一行。
+/// 液态玻璃底板，两行等大的字，唱过的字变成封面的颜色；换句时一行一行弹着往上滑。
 /// 各处间距按字号的比例取自 LyricsX，代码是重新写的。
 ///
 /// 竖排时版面照样横着排，再把底板顺时针转 90 度：第一句在右、第二句在左，字从上往下唱。
@@ -19,7 +19,7 @@ final class ClassicStage: LyricsStage {
         didSet {
             guard isInSpotlight != oldValue else { return }
             withoutActions {
-                plate.ease("backgroundColor", to: plateColor, duration: Self.duration)
+                paintGlass(duration: Self.duration)
                 update(animated: true)
             }
         }
@@ -35,11 +35,11 @@ final class ClassicStage: LyricsStage {
         }
     }
 
-    private var plateColor: CGColor { style.isBare ? .clear : style.plate(isInSpotlight: isInSpotlight, in: view) }
-
     private enum Key: Hashable { case message(String), line(Int), translation(Int) }
 
     private static let duration: TimeInterval = 0.25
+    /// 换句时底板伸缩和字差不多同时停。
+    private static let plateDuration = CALayer.slideDuration * 0.75
     /// 下一句和译文比正在唱的淡一点。没有底板时淡得少些，免得看不清。
     private var nextOpacity: Float { style.isBare ? 0.85 : 0.8 }
     private static let translationOpacity: Float = 0.88
@@ -48,8 +48,11 @@ final class ClassicStage: LyricsStage {
     private let inset: CGSize
     private let spacing: CGFloat
 
-    /// 底板同时裁剪滚动中的歌词。它的坐标原点在顶边中央，宽高变化时歌词不用跟着挪。
+    /// 和底板一样大，裁剪滚动中的歌词。它的坐标原点在顶边中央，宽高变化时歌词不用跟着挪。
     private let plate = CALayer()
+    /// 没有底板时为空。
+    private var glass: GlassPlate?
+    private var accent: LyricsAccent?
     private var lines: [Key: KaraokeLine] = [:]
     private var lyrics: Lyrics?
     private var isJapanese = false
@@ -62,14 +65,23 @@ final class ClassicStage: LyricsStage {
         self.style = style
         inset = CGSize(width: style.fontSize, height: style.fontSize / 3)
         spacing = style.fontSize / 3
-        plate.backgroundColor = plateColor
-        plate.cornerRadius = style.fontSize / 2
+        // 24 号字时是 26 点。
+        plate.cornerRadius = style.fontSize * 26 / 24
         plate.borderColor = CGColor(gray: 1, alpha: 0.6)
         if style.isVertical { plate.setAffineTransform(CGAffineTransform(rotationAngle: -.pi / 2)) }
         plate.masksToBounds = true
         plate.opacity = 0
-        view.layer?.addSublayer(plate)
+        if style.isBare {
+            view.layer?.addSublayer(plate)
+        } else {
+            glass = GlassPlate(in: view, under: plate, cornerRadius: plate.cornerRadius)
+            paintGlass()
+        }
         (view as! StageView).onLayout = { [weak self] in self?.rebuildIfNeeded() }
+    }
+
+    private func paintGlass(duration: TimeInterval = 0) {
+        glass?.paint(style.plate(isInSpotlight: isInSpotlight, in: view), cover: accent?.plate, duration: duration)
     }
 
     func size(fitting available: CGSize) -> CGSize {
@@ -142,33 +154,54 @@ final class ClassicStage: LyricsStage {
         let animated = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         guard !wanted.isEmpty else { return hide(animated: animated) }
         if !isShown { removeLines() }
-        let scrolls = animated && isShown
+        let isRecolored = frame.accent != accent
+        accent = frame.accent
+        if isRecolored { paintGlass(duration: animated && isShown ? 0.4 : 0) }
+        if isRecolored, isShown {
+            // 颜色画在字里，要整句重画。
+            if animated { plate.dissolve(duration: 0.4) }
+            removeLines()
+        }
+        let style = style.tinted(by: accent)
+        let scrolls = animated && isShown && !isRecolored
+        let glow = style.glowColor.nsColor.withAlphaComponent(style.glowColor.alpha * 0.5)
         let lineStyle = KaraokeLine.Style(
             font: style.font(size: style.fontSize), color: style.textColor.nsColor, sungColor: style.sungColor.nsColor,
-            glowColor: style.glowColor.nsColor, hasGlow: !style.isBare, isOutlined: style.isBare, isVertical: style.isVertical,
-            isJapanese: isJapanese, showsFurigana: style.showsFurigana)
+            // 光晕平分成两份：没唱的字只有一份，免得白字也被染上颜色，和唱过的分不开；唱过的字两份叠满。
+            glowColor: glow, hasGlow: !style.isBare, sungGlow: style.isBare ? nil : (glow, 3),
+            shadow: style.isBare ? nil : GlassPlate.textShadow,
+            isOutlined: style.isBare, isVertical: style.isVertical, isJapanese: isJapanese, showsFurigana: style.showsFurigana)
         let maxWidth = (style.isVertical ? renderedSize.height : renderedSize.width) - inset.width * 2
 
-        for (key, line) in lines where !wanted.contains(where: { $0.key == key }) {
-            leave(line, animated: scrolls)
+        let leaving = lines.filter { key, _ in !wanted.contains { $0.key == key } }
+        let isNew = wanted.map { lines[$0.key] == nil }
+        var y = -inset.height
+        let places = wanted.map { item in
+            let line = lines[item.key] ?? KaraokeLine(item.line, style: lineStyle, maxWidth: maxWidth, scale: renderedScale)
+            lines[item.key] = line
+            defer { y -= line.size.height + spacing }
+            return y
+        }
+        // 有一行留下来时，大家都跟着它走；整组都换掉时，新的一组紧跟在旧的下面，字才不会叠在一起。
+        let travel = isNew.firstIndex(of: false).map { places[$0] - lines[wanted[$0].key]!.layer.position.y }
+            ?? plate.bounds.height - inset.height * 2 + spacing
+        for (key, line) in leaving {
+            leave(line, travel: travel, animated: scrolls)
             lines[key] = nil
         }
-        var y = -inset.height
         for (index, item) in wanted.enumerated() {
-            let existing = lines[item.key]
-            let line = existing ?? KaraokeLine(
-                item.line, style: lineStyle, maxWidth: maxWidth, scale: renderedScale)
-            if existing == nil {
-                // 新的一句从下面一行的位置上来，同时淡入。
-                line.layer.position = CGPoint(x: 0, y: scrolls ? y - line.size.height - spacing : y)
-                line.layer.opacity = scrolls ? 0 : item.opacity
-                plate.addSublayer(line.layer)
-                lines[item.key] = line
+            let line = lines[item.key]!, layer = line.layer
+            if isNew[index] {
+                // 新的一句从下面上来，同时淡入。
+                layer.position = CGPoint(x: 0, y: places[index] - (scrolls ? travel : 0))
+                layer.opacity = scrolls ? 0 : item.opacity
+                plate.addSublayer(layer)
             }
-            line.layer.ease("position", to: CGPoint(x: 0, y: y), duration: Self.duration, isAnimated: scrolls)
-            line.layer.ease("opacity", to: item.opacity, duration: Self.duration, isAnimated: scrolls)
+            let old = layer.position.y
+            layer.position.y = places[index]
+            if scrolls { layer.slide(from: old - places[index], order: index) }
+            layer.ease("opacity", to: item.opacity, duration: Self.duration, isAnimated: scrolls)
             if index == 0, let clock { line.play(clock, now: CACurrentMediaTime()) } else { line.reset() }
-            y -= line.size.height + spacing
         }
 
         let wasShown = isShown
@@ -178,9 +211,12 @@ final class ClassicStage: LyricsStage {
         let bounds = CGRect(
             x: -ceil(width / 2) - inset.width, y: -height,
             width: (ceil(width / 2) + inset.width) * 2, height: height)
-        plate.ease("bounds", to: bounds, duration: Self.duration, isAnimated: scrolls)
+        plate.ease("bounds", to: bounds, duration: Self.plateDuration, isAnimated: scrolls)
         layoutPlate(animated: scrolls)
-        if !wasShown { plate.ease("opacity", to: Float(1), duration: Self.duration, isAnimated: animated) }
+        if !wasShown {
+            plate.ease("opacity", to: Float(1), duration: Self.duration, isAnimated: animated)
+            glass?.show(true, duration: Self.duration, isAnimated: animated)
+        }
     }
 
     /// 底板以用户选定的位置为中心，太靠边时往里收，保证整句看得见。
@@ -194,9 +230,10 @@ final class ClassicStage: LyricsStage {
         // 四边都落在整数点上，字才不会发虚。
         let position = CGPoint(
             x: (center.x - half.width).rounded() + half.width, y: (center.y - half.height).rounded() + half.height)
-        plate.ease("position", to: position, duration: Self.duration, isAnimated: animated)
+        plate.ease("position", to: position, duration: Self.plateDuration, isAnimated: animated)
         if !animated { plate.removeAnimation(forKey: "bounds") }
         contentFrame = plate.frame
+        glass?.move(to: contentFrame, duration: Self.plateDuration, isAnimated: animated)
     }
 
     func word(at point: CGPoint) -> LyricsTarget? {
@@ -219,15 +256,17 @@ final class ClassicStage: LyricsStage {
             }
         }
         plate.ease("opacity", to: Float(0), duration: Self.duration, isAnimated: animated)
+        glass?.show(false, duration: Self.duration, isAnimated: animated)
         CATransaction.commit()
     }
 
-    private func leave(_ line: KaraokeLine, animated: Bool) {
+    private func leave(_ line: KaraokeLine, travel: CGFloat, animated: Bool) {
         let layer = line.layer
         guard animated else { return layer.removeFromSuperlayer() }
+        layer.position.y += travel
+        layer.slide(from: -travel, order: 0)
         CATransaction.begin()
         CATransaction.setCompletionBlock { MainActor.assumeIsolated { layer.removeFromSuperlayer() } }
-        layer.ease("position", to: CGPoint(x: 0, y: layer.position.y + line.size.height + spacing), duration: Self.duration)
         layer.ease("opacity", to: Float(0), duration: Self.duration)
         CATransaction.commit()
     }

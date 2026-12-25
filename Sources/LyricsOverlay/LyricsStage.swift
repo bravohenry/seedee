@@ -24,6 +24,8 @@ public struct LyricsFrame: Equatable {
     public var lead: TimeInterval = 0
     /// 用户给这首歌调过提前量。
     public var isShifted = false
+    /// 从封面取的颜色。空表示用设置里的。
+    public var accent: LyricsAccent?
 
     public init() {}
 

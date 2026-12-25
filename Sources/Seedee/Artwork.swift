@@ -3,11 +3,12 @@ import CryptoKit
 import Foundation
 import ImageIO
 import LyricsCore
+import LyricsOverlay
 import LyricsSources
 import NowPlaying
 import Observation
 
-/// 当前歌曲的封面。只在主界面打开时读取，平时没有任何工作。
+/// 当前歌曲的封面和它的颜色。主界面打开着，或者歌词颜色跟随封面时才读取。
 @MainActor
 @Observable
 final class ArtworkLoader {
@@ -16,7 +17,11 @@ final class ArtworkLoader {
     /// 等了 2 秒还没有，就当播放器没有给，改为联网找。播放器晚到的仍会换上。
     private(set) var isMissing = false
 
-    /// 主界面打开着。
+    /// 封面里最显眼的颜色。换歌后留着上一首的，等新封面读到或确定没有再换，歌词才不会先闪一下默认的颜色。
+    @ObservationIgnored private(set) var accent: LyricsAccent? { didSet { if accent != oldValue { onAccentChange?() } } }
+    @ObservationIgnored var onAccentChange: (() -> Void)?
+
+    /// 有人要看封面或用它的颜色。
     @ObservationIgnored var isWanted = false {
         didSet {
             guard isWanted != oldValue else { return }
@@ -88,8 +93,12 @@ final class ArtworkLoader {
                 let data = await search(track)
                 guard !Task.isCancelled else { return }
                 isSearched = true
-                guard let data, let found = await Self.decode(data), !Task.isCancelled, image == nil else { return }
-                (image, isMissing) = (found, false)
+                guard let data, let found = await Self.decode(data) else {
+                    if !Task.isCancelled, image == nil { accent = nil }
+                    return
+                }
+                guard !Task.isCancelled, image == nil else { return }
+                (image, accent, isMissing) = (found.image, found.accent, false)
             }
         }
         // 刚切歌时，系统会先把新歌名和旧专辑、旧封面放在一起，约半秒后才换对。
@@ -110,10 +119,10 @@ final class ArtworkLoader {
                 let isPlausible = (previous == nil || isSameAlbum) && ContinuousClock.now - changedAt >= .seconds(1)
                 guard isKnownNew || !isFresh || isPlausible || attempt == delays.count - 1 else { continue }
                 if digest != self.digest {
-                    let image = await Self.decode(data)
+                    let found = await Self.decode(data)
                     guard !Task.isCancelled else { return }
-                    guard let image else { continue }
-                    (self.image, self.digest, isMissing) = (image, digest, false)
+                    guard let found else { continue }
+                    (image, accent, self.digest, isMissing) = (found.image, found.accent, digest, false)
                 }
                 // 确定不是旧图就不再看，否则看完剩下几次，封面可能还会换。
                 if isKnownNew || !isFresh { break }
@@ -123,7 +132,7 @@ final class ArtworkLoader {
     }
 
     /// 原图可能有几千像素宽，只留显示需要的大小。
-    private nonisolated static func decode(_ data: Data) async -> CGImage? {
+    private nonisolated static func decode(_ data: Data) async -> (image: CGImage, accent: LyricsAccent?)? {
         await Task.detached {
             CGImageSourceCreateWithData(data as CFData, nil).flatMap {
                 CGImageSourceCreateThumbnailAtIndex($0, 0, [
@@ -132,7 +141,7 @@ final class ArtworkLoader {
                     kCGImageSourceShouldCacheImmediately: true,
                     kCGImageSourceThumbnailMaxPixelSize: 640,
                 ] as CFDictionary)
-            }
+            }.map { ($0, CoverColor.accent(of: $0)) }
         }.value
     }
 }

@@ -43,7 +43,7 @@ final class MainPanel: NSObject, NSWindowDelegate {
 
     /// 参数是要打开的屏幕。
     private let content: (CGRect) -> NSView
-    private var isOpen = false
+    private(set) var isOpen = false
     /// 每次开或关加一。快速连点时，前一次淡出的收尾不能把后来的窗口收掉。
     private var generation = 0
     /// 淡出结束才清空，中途重新打开时接着用。

@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// 主界面的操作音效。全部在自己的队列上做，不会拖慢界面；面板关上后音频引擎也停掉。
+/// 主界面的操作音效。全部在自己的队列上做，不会拖慢界面；没有声音时音频引擎歇着，否则空转也要占 3% 以上的 CPU。
 final class PanelSounds: @unchecked Sendable {
     private enum Sound: String, CaseIterable {
         case press, release, knob, disc, on, off, open, close
@@ -25,8 +25,10 @@ final class PanelSounds: @unchecked Sendable {
     private var last: [Sound: Int] = [:]
     /// 0 表示关着。
     private var gain: Float = 0
-    /// 每次开关加一。关上后等声音放完才停引擎，其间又打开就不停。
-    private var generation = 0
+    /// 每响一声加一。隔一会儿还没有下一声，引擎就歇着。
+    private var played = 0
+    /// 比最长的一声还长。
+    private static let rest: TimeInterval = 1
     private var door: Voice?
     private var knobReady: TimeInterval = 0
     private var turning = (travelled: 0.0, ready: 0.0, movedAt: 0.0)
@@ -51,21 +53,8 @@ final class PanelSounds: @unchecked Sendable {
         queue.async { [self] in gain = isOn ? Float(pow(volume / 80, 2)) : 0 }
     }
 
-    func panelOpened() {
-        queue.async { [self] in
-            generation += 1
-            turnDoor(.open)
-        }
-    }
-
-    func panelClosed() {
-        queue.async { [self] in
-            generation += 1
-            let current = generation
-            turnDoor(.close)
-            queue.asyncAfter(deadline: .now() + 1) { [self] in if generation == current { engine.stop() } }
-        }
-    }
+    func panelOpened() { queue.async { [self] in turnDoor(.open) } }
+    func panelClosed() { queue.async { [self] in turnDoor(.close) } }
 
     /// 开到一半反悔时，前一声先收住。
     private func turnDoor(_ sound: Sound) {
@@ -128,6 +117,10 @@ final class PanelSounds: @unchecked Sendable {
         voice.pitch.rate = 1 + variation * 0.015
         voice.player.scheduleBuffer(buffer)
         voice.player.play()
+        played += 1
+        let current = played
+        // 暂停的引擎几毫秒就能接着响，听不出来。
+        queue.asyncAfter(deadline: .now() + Self.rest) { [self] in if played == current { engine.pause() } }
         return voice
     }
 

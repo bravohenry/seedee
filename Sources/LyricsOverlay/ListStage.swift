@@ -7,6 +7,8 @@ final class ListStage: LyricsStage {
     static let size = CGSize(width: 340, height: 404)
     private static let headerHeight: CGFloat = 44
     private static let side: CGFloat = 20
+    /// 起步快，慢慢停下。
+    private static var settle: CAMediaTimingFunction { CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1) }
 
     private struct Item {
         /// 整行宽，连同上下留白。鼠标指着时变亮的就是它。
@@ -24,7 +26,7 @@ final class ListStage: LyricsStage {
     var isInSpotlight = false {
         didSet {
             guard isInSpotlight != oldValue else { return }
-            withoutActions { plate.ease("backgroundColor", to: style.plate(isInSpotlight: isInSpotlight, in: view), duration: 0.25) }
+            withoutActions { paintGlass(duration: 0.25) }
         }
     }
     var isAligning = false {
@@ -33,6 +35,8 @@ final class ListStage: LyricsStage {
 
     private let style: OverlayStyle
     private let fontSize: CGFloat
+    private let glass: GlassPlate
+    private var accent: LyricsAccent?
     private let plate = CALayer(), viewport = CALayer(), roll = CALayer()
     private let title = CATextLayer(), artist = CATextLayer(), notice = CATextLayer()
     private var items: [Item] = []
@@ -50,10 +54,11 @@ final class ListStage: LyricsStage {
         plate.frame = bounds
         plate.cornerRadius = 12
         plate.masksToBounds = true
-        plate.backgroundColor = style.plateColor.nsColor.cgColor
         plate.borderColor = CGColor(gray: 1, alpha: 0.6)
         plate.opacity = 0
-        view.layer?.addSublayer(plate)
+        glass = GlassPlate(in: view, under: plate, cornerRadius: plate.cornerRadius)
+        paintGlass()
+        glass.move(to: bounds, duration: 0, isAnimated: false)
 
         viewport.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height - Self.headerHeight)
         let fade = CAGradientLayer()
@@ -67,6 +72,9 @@ final class ListStage: LyricsStage {
         for text in [title, artist, notice] {
             text.truncationMode = .end
             text.foregroundColor = .white
+            text.shadowColor = .black
+            text.shadowOffset = .zero
+            (text.shadowOpacity, text.shadowRadius) = (Float(GlassPlate.textShadow.opacity), GlassPlate.textShadow.radius)
             plate.addSublayer(text)
         }
         title.font = NSFont.systemFont(ofSize: 13, weight: .medium)
@@ -81,6 +89,10 @@ final class ListStage: LyricsStage {
         notice.frame = CGRect(
             x: Self.side, y: viewport.bounds.height * 0.52 - fontSize, width: bounds.width - Self.side * 2, height: ceil(fontSize * 1.5))
         (view as! StageView).onLayout = { [weak self] in self?.rebuildIfNeeded() }
+    }
+
+    private func paintGlass(duration: TimeInterval = 0) {
+        glass.paint(style.plate(isInSpotlight: isInSpotlight, in: view), cover: accent?.plate, duration: duration)
     }
 
     func size(fitting available: CGSize) -> CGSize { Self.size }
@@ -117,7 +129,12 @@ final class ListStage: LyricsStage {
         case .lyrics(let cursor): target = cursor.current ?? cursor.next ?? last
         }
         let lyrics = target == nil ? nil : frame.lyrics
-        let isNew = lyrics != self.lyrics
+        let isRecolored = frame.accent != accent
+        accent = frame.accent
+        if isRecolored { paintGlass(duration: animated && !contentFrame.isEmpty ? 0.4 : 0) }
+        // 颜色画在字里，要整份重画。
+        if isRecolored, self.lyrics != nil, animated { roll.dissolve(duration: 0.4) }
+        let isNew = lyrics != self.lyrics || isRecolored
         if isNew { fill(with: lyrics) }
         printHeader()
         notice.string = lyrics == nil ? text : ""
@@ -133,7 +150,9 @@ final class ListStage: LyricsStage {
     private func show(_ isVisible: Bool, animated: Bool) {
         contentFrame = isVisible ? plate.frame : .zero
         let opacity: Float = isVisible ? 1 : 0
-        if plate.opacity != opacity { plate.ease("opacity", to: opacity, duration: 0.25, isAnimated: animated) }
+        guard plate.opacity != opacity else { return }
+        plate.ease("opacity", to: opacity, duration: 0.25, isAnimated: animated)
+        glass.show(isVisible, duration: 0.25, isAnimated: animated)
     }
 
     /// 歌名占左边，歌手靠右，都放不下时歌名多分一些。
@@ -152,11 +171,12 @@ final class ListStage: LyricsStage {
         self.lyrics = lyrics
         (items, current, hovered) = ([], nil, nil)
         roll.sublayers = nil
-        roll.removeAllAnimations()
+        roll.removeAnimation(forKey: "position")
         guard let lyrics else { return }
+        let style = style.tinted(by: accent)
         let lineStyle = KaraokeLine.Style(
             font: style.font(size: fontSize), color: style.textColor.nsColor, sungColor: style.sungColor.nsColor,
-            glowColor: style.glowColor.nsColor, hasGlow: false, isLeading: true, isJapanese: lyrics.isJapanese, showsFurigana: style.showsFurigana)
+            glowColor: style.glowColor.nsColor, hasGlow: false, shadow: GlassPlate.textShadow, isLeading: true, isJapanese: lyrics.isJapanese, showsFurigana: style.showsFurigana)
         var smallStyle = lineStyle
         smallStyle.font = style.font(size: max(12, fontSize * 0.72))
         smallStyle.showsFurigana = false
@@ -189,14 +209,40 @@ final class ListStage: LyricsStage {
         let old = current
         current = new
         if let old {
+            // 唱过的颜色淡回白色，不要一下子跳掉。
+            if animated { items[old].line.layer.dissolve(duration: 0.3) }
             items[old].line.reset()
             items[old].line.setGlow(false, isAnimated: animated)
         }
         items[new].line.setGlow(true, isAnimated: animated)
         // 当前句的中线在上面 48% 处。
         let position = CGPoint(x: 0, y: (viewport.bounds.height * 0.52 - items[new].frame.midY).rounded())
-        roll.ease("position", to: position, duration: 0.52, curve: CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1), isAnimated: animated)
-        for index in items.indices { fade(index, animated: animated) }
+        let start = (roll.presentation() ?? roll).position.y, travel = start - position.y
+        if animated, let old, abs(travel) < viewport.bounds.height {
+            roll.removeAnimation(forKey: "position")
+            roll.position = position
+            // 只动看得见的。往后唱时下面的行依次晚一点，往回跳时反过来。
+            let (low, high) = (min(start, position.y), max(start, position.y))
+            for (index, item) in items.enumerated() where item.frame.maxY + high > 0 && item.frame.minY + low < viewport.bounds.height {
+                item.row.slide(from: travel, order: max(0, new >= old ? index - old : old - index))
+            }
+        } else {
+            // 跳得太远，中间的行来不及看，整块滚过去。
+            roll.ease("position", to: position, duration: 0.52, curve: Self.settle, isAnimated: animated)
+        }
+        for index in items.indices {
+            fade(index, animated: animated)
+            shrink(index, animated: animated)
+        }
+    }
+
+    /// 没唱到的句子小一点，左边对齐不动。
+    private func shrink(_ index: Int, animated: Bool) {
+        let scale = index == current ? 1 : 0.96
+        let left = (Self.side - Self.size.width / 2) * (1 - scale)
+        let transform = CATransform3DScale(CATransform3DMakeTranslation(left, 0, 0), scale, scale, 1), row = items[index].row
+        guard !CATransform3DEqualToTransform(row.sublayerTransform, transform) else { return }
+        row.ease("sublayerTransform", to: transform, duration: 0.4, curve: Self.settle, isAnimated: animated)
     }
 
     private func fade(_ index: Int, animated: Bool) {

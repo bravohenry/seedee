@@ -55,7 +55,10 @@ final class TickerStage: LyricsStage {
     var isInSpotlight = false { didSet { if isInSpotlight != oldValue { withoutActions { update(animated: true) } } } }
     var isAligning = false { didSet { if isAligning != oldValue { withoutActions { update(animated: true) } } } }
 
-    private let style: OverlayStyle
+    private var style: OverlayStyle
+    /// 没有换上封面颜色的样式。
+    private let plain: OverlayStyle
+    private var accent: LyricsAccent?
     private let runHeight: CGFloat
     private let glassSize: CGSize
     private let glass = CALayer(), time = CALayer(), run = CALayer()
@@ -78,7 +81,7 @@ final class TickerStage: LyricsStage {
     private var timer: Timer?
 
     init(style: OverlayStyle) {
-        self.style = style
+        (self.style, plain) = (style, style)
         runHeight = ceil(style.fontSize * (style.showsFurigana ? 2 : 1.4))
         // 从上到下：彩标 20，空 8，歌词，空 6，小字 18。
         glassSize = CGSize(width: Self.width, height: Self.padding.height * 2 + 20 + 8 + runHeight + 6 + 18)
@@ -201,6 +204,11 @@ final class TickerStage: LyricsStage {
             isWordSynced = lyrics?.isWordSynced ?? false
             isTranslated = lyrics?.lines.contains { $0.translation?.isEmpty == false } ?? false
             isJapanese = lyrics?.isJapanese ?? false
+            row = nil
+        }
+        if frame.accent != accent {
+            accent = frame.accent
+            style = plain.tinted(by: accent)
             row = nil
         }
         let animated = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion

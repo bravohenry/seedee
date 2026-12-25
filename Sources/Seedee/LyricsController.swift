@@ -77,6 +77,7 @@ final class LyricsController {
             self?.status = .adapterFailed
         }
         nowPlaying.wanted = settings.value.player
+        artwork.onAccentChange = { [weak self] in self?.refresh() }
         nowPlaying.start()
         loadConverter()
     }
@@ -487,6 +488,7 @@ final class LyricsController {
         frame.lead = offset + settings.value.globalOffset
         frame.clock = playhead.shifted(by: frame.lead)
         frame.isShifted = offset != 0
+        frame.accent = settings.value.overlay.followsArtwork ? artwork.accent : nil
         guard let lyrics else {
             switch status {
             case .searching: frame.content = .searching

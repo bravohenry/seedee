@@ -54,6 +54,10 @@ private struct AppearanceSettings: View {
                     Slider(value: Binding { settings.value.overlay.fontSize } set: { settings.value.overlay.fontSize = $0.rounded() }, in: 14...60)
                     Text(verbatim: "\(Int(settings.value.overlay.fontSize))").monospacedDigit().frame(width: 24, alignment: .trailing)
                 }
+                Toggle(isOn: $settings.value.overlay.followsArtwork) {
+                    Text("颜色跟随专辑封面")
+                    Text("唱过的字和光晕用封面的颜色。封面是黑白的，或者找不到封面时，用下面选的颜色。")
+                }
                 ColorPicker("没唱的字", selection: color(\.textColor), supportsOpacity: false)
                 ColorPicker("唱过的字", selection: color(\.sungColor), supportsOpacity: false)
                 ColorPicker("光晕", selection: color(\.glowColor))
