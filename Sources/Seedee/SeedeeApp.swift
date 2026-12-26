@@ -43,7 +43,7 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
         if Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil { updates = Updates() }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "quote.bubble", accessibilityDescription: "Seedee")
+        statusItem.button?.image = Self.menuBarIcon()
         statusItem.button?.target = self
         statusItem.button?.action = #selector(statusItemClicked)
         statusItem.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
@@ -156,6 +156,23 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
         statusItem.menu = nil
+    }
+
+    /// 应用图标的布局画成细线：上面一条窗，右下一个碟心。线和边都落在整点上，1 倍屏也不糊。
+    private static func menuBarIcon() -> NSImage {
+        let image = NSImage(size: CGSize(width: 16, height: 18), flipped: true) { @Sendable _ in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.addPath(Painter.shape(CGRect(x: 1.5, y: 2.5, width: 13, height: 13), radius: 2.75))
+            context.strokePath()
+            context.addPath(Painter.shape(CGRect(x: 4, y: 5, width: 8, height: 3), radius: 0.75))
+            context.addEllipse(in: CGRect(x: 9, y: 10, width: 3, height: 3))
+            context.fillPath()
+            return true
+        }
+        // 系统按菜单栏的深浅给它上色。
+        image.isTemplate = true
+        image.accessibilityDescription = "Seedee"
+        return image
     }
 
     // MARK: 菜单栏歌词

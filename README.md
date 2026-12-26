@@ -68,7 +68,7 @@ You need a Mac with Apple silicon and macOS 15 or later.
 
 macOS blocks the first launch because Seedee isn't signed with an Apple developer account. You only do this once.
 
-Look for the speech bubble in the menu bar. Click it for the CD player, or right-click it for the menu. When a new version is out, "Download …" appears in that menu.
+Look for the Seedee icon in the menu bar: a small outlined square with a bar at the top and a dot at the lower right. Click it for the CD player, or right-click it for the menu. When a new version is out, "Download …" appears in that menu.
 
 ### Build it yourself
 
