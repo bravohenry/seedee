@@ -22,7 +22,7 @@ command -v uvx > /dev/null || fail "打 DMG 要用 uv，先运行 brew install u
 git fetch --quiet --tags "https://github.com/$repo.git"
 last=$(git tag --list 'v[0-9]*' --sort=-version:refname | sed -n 1p)
 if [[ -n $last ]]; then
-    previous=$(git show "$last:App/Info.plist" | plutil -extract CFBundleVersion raw -)
+    previous=$(git show "${last}:App/Info.plist" | plutil -extract CFBundleVersion raw -)
     (( build > previous )) || fail "CFBundleVersion 要大于 $last 的 $previous"
 fi
 
