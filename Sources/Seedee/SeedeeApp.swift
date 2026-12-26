@@ -14,6 +14,8 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
     private var hotKeys: HotKeys!
     private var frame = LyricsFrame()
     private let windows = AppWindows()
+    /// 自己构建的版本没有更新地址，这里是空的。
+    private(set) var updates: Updates?
     private var mainPanel: MainPanel!
     private var alignBar: AlignBar!
     /// 主界面关上后开始点字对齐。
@@ -38,6 +40,7 @@ final class SeedeeApp: NSObject, NSApplicationDelegate {
             fatalError("应用包不完整，请用 scripts/build-app.sh 构建")
         }
         NSApp.mainMenu = Self.editingMenu()
+        if Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil { updates = Updates() }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = NSImage(systemSymbolName: "quote.bubble", accessibilityDescription: "Seedee")

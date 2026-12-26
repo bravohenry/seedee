@@ -15,5 +15,13 @@
     <key>NSHighResolutionCapable</key><true/>
     <key>NSAppleEventsUsageDescription</key><string>用于将歌词写入 Apple Music、读取歌曲所在文件夹中的同名歌词，以及读取 Spotify 的播放进度、控制随机和循环播放。</string>
     <key>ATSApplicationFontsPath</key><string>Fonts</string>
+    <key>SUPublicEDKey</key><string>HYqCiQwo9HjZltrzr4ROwg5xkQF7epPxqqz6WOQUkH8=</string>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SURequireFeedBundleIdentifier</key><true/>
+    <key>SUSignedFeedFailureExpirationInterval</key><real>0</real>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SUAllowsPackageUpdates</key><false/>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUAllowsAutomaticUpdates</key><false/>
 </dict>
 </plist>

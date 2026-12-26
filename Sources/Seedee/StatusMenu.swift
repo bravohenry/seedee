@@ -41,6 +41,7 @@ extension SeedeeApp: NSMenuDelegate {
         let settingsItem = item("设置…") { $0.openSettings() }
         settingsItem.keyEquivalent = ","
         menu.addItem(settingsItem)
+        if let updates { menu.addItem(updates.menuItem) }
         menu.addItem(NSMenuItem(title: String(localized: "退出 Seedee"), action: #selector(NSApplication.terminate), keyEquivalent: "q"))
     }
 

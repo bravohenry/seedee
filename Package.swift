@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     dependencies: [
         .package(url: "https://github.com/jpsim/Yams.git", from: "6.0.0"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1"),
     ],
     targets: [
         // 纯逻辑：歌词模型、解析、播放时钟、匹配。不依赖 AppKit，也不联网。
@@ -18,7 +19,7 @@ let package = Package(
         .target(name: "LyricsOverlay", dependencies: ["LyricsCore"]),
         .executableTarget(
             name: "Seedee",
-            dependencies: ["LyricsCore", "LyricsSources", "NowPlaying", "LyricsOverlay"]
+            dependencies: ["LyricsCore", "LyricsSources", "NowPlaying", "LyricsOverlay", .product(name: "Sparkle", package: "Sparkle")]
         ),
         .testTarget(name: "LyricsCoreTests", dependencies: ["LyricsCore"]),
         .testTarget(name: "LyricsSourcesTests", dependencies: ["LyricsSources"]),
