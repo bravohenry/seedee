@@ -1,58 +1,121 @@
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/hero-still-en-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero-still-en-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.webp">
+  <img src="docs/images/hero-en-light.webp" width="100%" alt="The Seedee panel, a CD player with a red LED display that reads SEEdEE, next to desktop lyrics that light up word by word: A better desktop lyric, with a desktop CD player.">
+</picture>
+
 # Seedee
 
-Seedee，Mac 桌面歌词。识别系统正在播放的歌，找到带时间轴的歌词，按准确的节奏悬浮在桌面上。
+**A better desktop lyric for your Mac.** Comes with a desktop CD player.
 
-Desktop lyrics for Mac. Seedee recognizes the song that's playing, finds time-synced lyrics, and shows them on your desktop word by word. The interface is available in English, Simplified Chinese, and Traditional Chinese.
+English · [简体中文](README.zh-CN.md)
 
-需要 macOS 15 或更新版本。建议用正式版 Xcode 构建。也在只有 Command Line Tools 27.0 beta 的机器上构建过，但要另外补库路径，并改用 26.5 SDK。
+Play a song. Seedee sees what's playing, finds time-synced lyrics, and floats them on your desktop. When the lyrics have word timing, each word lights up as it's sung, in a color taken from the album cover.
+
+There is no download yet, but you can [build it](#install) with a few commands.
+
+[Install](#install) · [Players](#players) · [Limits](#limits) · [Build on it](#build-on-it)
+
+## Lyrics, four ways
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/modes-en-dark.webp">
+  <img src="docs/images/modes-en-light.webp" width="100%" alt="Four lyric styles side by side. Classic: two lines on tinted glass. Outline: the same two lines with no background. List: the whole song in a scrolling panel. Ticker: one line on a black display.">
+</picture>
+
+- **Classic** shows two lines, or one, on Liquid Glass tinted by the cover. Set it horizontally or vertically.
+- **Outline** drops the glass and leaves only the words.
+- **List** scrolls the whole song. Click a line to jump there.
+- **Ticker** runs a single line across a black display.
+
+Change the font, size, and colors. Turn on translations, or furigana above kanji. Lyrics can hide when you pause or when the pointer passes over them. They also fit in the menu bar, or in a window of their own.
+
+## The CD player
+
+<table>
+  <tr>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/disc-en-dark.webp"><img src="docs/images/disc-en-light.webp" alt="Close-up of the disc, printed with album art"></picture></td>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/display-en-dark.webp"><img src="docs/images/display-en-light.webp" alt="Close-up of the red LED display showing time 01:27, line 012"></picture></td>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/knobs-en-dark.webp"><img src="docs/images/knobs-en-light.webp" alt="Close-up of the offset and volume knobs and the blue pause key"></picture></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Turn the disc to seek.</b> The album cover is printed on it. One turn is 12 seconds.</td>
+    <td valign="top"><b>Read the time.</b> The display counts the seconds and the line being sung.</td>
+    <td valign="top"><b>Nudge the lyrics.</b> Each click of the offset knob moves them by 0.05 seconds.</td>
+  </tr>
+</table>
+
+Play, pause, skip, shuffle, repeat, and set the volume. The panel follows light and dark mode, and the keys click. You can turn the clicks off.
+
+## When the lyrics are wrong
+
+- **Try Another Version** switches to the next match. You can also search by hand.
+- **Tap to sync**: click a word the moment you hear it, and Seedee works out the offset for that song.
+- **Use your own**: name a file `Title - Artist.lrc`, `.lrcx`, or `.ttml` and put it in the lyrics folder. It is used before anything online. Lyrics saved by LyricsX work as they are.
+
+Seedee can also convert between Simplified and Traditional Chinese, hide songwriting credits, export lyrics as LRCX, and save lyrics to songs in Apple Music. The interface is in English, Simplified Chinese, and Traditional Chinese.
+
+## Install
+
+### Download
+
+There is no download yet. When there is one, it will be on the [Releases](https://github.com/bravohenry/seedee/releases) page.
+
+### Build it yourself
+
+You need macOS 15 or later and Xcode 26 or later. The glass needs the macOS 26 SDK.
 
 ```sh
-scripts/build-app.sh          # 生成 build/Seedee.app
-open build/Seedee.app         # 菜单栏出现气泡图标：左键打开主界面，右键打开菜单
-swift test                    # 歌词引擎的测试
+git clone https://github.com/bravohenry/seedee.git
+cd seedee
+scripts/build-app.sh
+open build/Seedee.app
 ```
 
-## 功能
+Look for the speech bubble in the menu bar. Click it for the CD player, or right-click it for the menu. To keep Seedee, move `build/Seedee.app` to your Applications folder.
 
-- 主界面：转动碟片找播放位置，播放、暂停、换歌，换歌词样式，调这首歌的偏移；有操作音效，可在设置里关掉。播放器没有给封面时联网找一张
-- 桌面歌词三种模式：经典（双行或单行，横排或竖排，可以去掉底板）、列表（整首歌词，点一句跳到那里）、跑马灯（一行黑屏，长句横移）；逐字变色，换句时一行一行滑走；唱过的字和光晕跟随专辑封面的颜色；经典和列表的底板是染上封面颜色的液态玻璃（macOS 26 以前是半透明底色）；日文注音；可换字体、字号和颜色；暂停、鼠标经过时自动隐藏
-- 菜单栏歌词；可滚动的歌词窗口，点一句跳到那里
-- 自动找歌词，并从几家里选最合适的一份；不对就换一份，也可以手动搜索，或让某首歌、某张专辑不显示
-- 点字对齐：听到哪个字就点哪个字，自动算出这首歌的偏移
-- 单曲和全局偏移、简繁转换、隐藏制作信息、全局快捷键
-- 读写 LRC 和 LyricsX 的 LRCX，读 TTML；把文件拖进歌词窗口即可导入
-- Apple Music：写入歌词，读取同一文件夹里的同名歌词
-- 界面有英文、简体中文和繁体中文，跟随系统，也可以在“系统设置 › 通用 › 语言与地区 › 应用程序”里单独选
+So far the app has been built only with Command Line Tools 27.0 beta and the macOS 26.5 SDK, and run only on Apple silicon Macs with macOS 27. If it fails on your setup, please [open an issue](https://github.com/bravohenry/seedee/issues).
 
-自己的歌词命名为 `歌名 - 歌手.lrc`、`.lrcx` 或 `.ttml`，放进设置里的歌词文件夹，优先于联网结果。LyricsX 存下的歌词可以直接用。
+## Players
 
-## 结构
+Seedee reads the system's Now Playing information, so it follows any app that reports there.
 
-| 模块 | 负责 |
+| Player | Status |
 | --- | --- |
-| `LyricsCore` | 歌词模型、LRC / LRCX / TTML / Lyricsfile 解析、过滤、简繁转换、播放时钟、歌曲匹配。纯逻辑，不联网 |
-| `LyricsSources` | 用户对每首歌的选择、本地文件、缓存、AMLL TTML DB、网易云音乐、LRCLIB、QQ 音乐；换回译名之前的歌名和歌手，给候选排先后；联网找封面 |
-| `NowPlaying` | 读取系统"正在播放" |
-| `LyricsOverlay` | 悬浮窗和显示模式 |
-| `Seedee` | 菜单栏应用：主界面、菜单、设置、搜索和歌词窗口，把上面几块接起来 |
+| Apple Music | Tested |
+| Chrome | Tested with a local test page only. Lyrics started about half a second late on a new song |
+| Spotify, NetEase Cloud Music, QQ Music, Kugou, Kuwo, Soda Music, foobar2000, Pear Desktop, IINA | Has code for each player's quirks. Not tested yet |
 
-新增显示模式：在 `LyricsMode` 加一个 case，写一个 `LyricsStage` 实现。引擎和窗口不用改，菜单里会自动出现"显示模式"。
+Web videos often come without an artist. Seedee doesn't look up lyrics for those by itself, but you can search.
 
-界面文字在代码里写简体中文，译文在 `App/<语言>.lproj`，漏译的会直接显示中文。加一种语言：复制 `App/en.lproj` 翻译好，再把语言代码写进 `App/Info.plist` 的 `CFBundleLocalizations`。
+## Limits
 
-歌词字体是 [Geist](https://github.com/vercel/geist-font) 1.10.0（SIL OFL 1.1），放在 `App/Fonts`。它没有汉字和假名，中日文用系统字体显示。主界面的操作音效在 `design/sounds/selected`，打包时复制进应用；颗粒图在 `App/Panel`。简繁转换用 [OpenCC](https://github.com/BYVoid/OpenCC) 1.4.2 的词典（Apache-2.0），放在 `App/OpenCC`。
+- **It reads Now Playing through a private interface.** Since macOS 15.4, ordinary apps can't read it. Seedee loads [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) through the system's own `/usr/bin/perl`. Apple could close this in any update, and it rules out the Mac App Store.
+- **The glass uses private settings.** On macOS 26 and later, Seedee sets the undocumented `_variant` of `NSGlassEffectView` and adjusts the blur inside its `glassBackground` filter. If `_variant` goes away, Seedee uses the public glass style, which blurs what's behind it more. Before macOS 26 the background is a plain translucent color.
+- **NetEase Cloud Music and QQ Music haven't approved this.** Seedee uses the interfaces behind their web pages. They are undocumented and can stop working at any time, and then Seedee moves on to its other sources. It reads lyrics only, never music, and has no connection to either company. To leave one out, delete it from `LyricsLibrary.sources`.
+- **Lyrics belong to their owners.** [LRCLIB](https://lrclib.net) lets apps use its service, but that doesn't grant rights to the lyrics.
+- **Apple Music translates some titles.** Depending on your store region, 《小幸运》 by 田馥甄 can show up as "A Little Happiness" by Hebe Tien. When unsure, Seedee asks Apple's public iTunes Search API for the original name, which allows about 20 requests a minute.
 
-## 需要知道的限制
+## Build on it
 
-- macOS 15.4 起，普通应用读不到系统播放信息。这里借系统自带的 `/usr/bin/perl` 加载 `Vendor/mediaremote-adapter` 读取。这是私有接口，Apple 可能在某次更新中堵上，也因此不能上架 Mac App Store。
-- macOS 26 起，歌词底板的透镜玻璃用了 `NSGlassEffectView` 没有公开的 `_variant`，还改了它内部 `glassBackground` 滤镜的模糊。Apple 可能在某次更新中改掉。系统不认 `_variant` 时，改用公开的玻璃样式，背后会变得模糊。
-- 歌词文字的版权属于各自权利人。LRCLIB 允许应用接入它的接口，但不授予歌词本身的权利。
-- 网易云音乐和 QQ 音乐用的是它们自家网页的接口，没有公开文档，也没有授权第三方使用，随时可能失效。失效时当作没有找到，不影响其他来源。Seedee 只读取歌词，不下载也不播放音乐，和这两家公司没有关系。不想用哪一家，从 `LyricsLibrary.sources` 的列表里删掉就行。
-- Apple Music 会按商店地区把歌名和歌手译成英文，例如把田馥甄的《小幸运》写成 "A Little Happiness"、"Hebe Tien"。没把握时，应用用 Apple 公开的 iTunes 搜索接口换回原名再查，每分钟大约只能问 20 次。
-- 没有歌手信息的多半是网页视频，不自动找歌词，可以手动搜索。
+| Module | What it does |
+| --- | --- |
+| `LyricsCore` | Lyrics model, LRC / LRCX / TTML / Lyricsfile parsing, filtering, Chinese conversion, playback clock, song matching. Pure logic, no network |
+| `LyricsSources` | Your choice for each song, local files, cache, AMLL TTML DB, NetEase Cloud Music, LRCLIB, QQ Music. Restores original titles, ranks matches, finds covers |
+| `NowPlaying` | Reads what the system is playing |
+| `LyricsOverlay` | The floating window and its display modes |
+| `Seedee` | The menu bar app: CD player, menu, settings, search, and lyrics window |
 
-查看同步日志：`log stream --level debug --predicate 'subsystem == "Seedee"'`
+```sh
+swift test                                                         # lyrics engine tests
+log stream --level debug --predicate 'subsystem == "Seedee"'       # sync log
+```
 
-## 许可证
+**Add a display mode.** Add a case to `LyricsMode` and write a `LyricsStage`. The engine and window stay the same, and the menu picks it up.
 
-代码按 [GPL-3.0-only](LICENSE) 授权，个别文件按 MPL-2.0，文件开头有说明。字体、词典、音效等第三方内容见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+**Add a language.** Interface text is written in Simplified Chinese in the code, with translations in `App/<language>.lproj`. Copy `App/en.lproj`, translate it, and add the language code to `CFBundleLocalizations` in `App/Info.plist`. Anything untranslated shows in Chinese.
+
+## License
+
+[GPL-3.0-only](LICENSE), except for a file marked MPL-2.0 at the top. Fonts, dictionaries, sounds, and other third-party parts are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
