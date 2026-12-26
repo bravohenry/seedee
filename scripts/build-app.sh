@@ -23,7 +23,7 @@ cp "$binary" "$app/Contents/MacOS/"
 cp App/Info.plist "$app/Contents/"
 # 只有 release.sh 会给出更新地址。没有它，应用不检查更新，菜单里也没有这一项。
 [[ -z ${UPDATE_FEED:-} ]] || plutil -insert SUFeedURL -string "$UPDATE_FEED" "$app/Contents/Info.plist"
-cp -R App/Fonts App/OpenCC App/Panel App/*.lproj "$app/Contents/Resources/"
+cp -R App/Seedee.icns App/Fonts App/OpenCC App/Panel App/*.lproj "$app/Contents/Resources/"
 mkdir "$app/Contents/Resources/Sounds"
 cp design/sounds/selected/*.wav "$app/Contents/Resources/Sounds/"
 cp "$adapter/bin/mediaremote-adapter.pl" "$app/Contents/Resources/"
