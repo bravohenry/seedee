@@ -62,7 +62,7 @@ Seedee can also convert between Simplified and Traditional Chinese, hide songwri
 
 You need a Mac with Apple silicon and macOS 15 or later.
 
-1. Get the `.zip` from the [latest release](https://github.com/bravohenry/seedee/releases/latest), unzip it, and drag Seedee into Applications.
+1. Get the `.dmg` from the [latest release](https://github.com/bravohenry/seedee/releases/latest), open it, and drag Seedee into Applications.
 2. Open Seedee. macOS says it can't verify the app. Click **Done**, not **Move to Trash**.
 3. Go to System Settings › Privacy & Security and scroll down to Seedee. Click **Open Anyway**, click **Open Anyway** again in the dialog, then enter your password.
 

@@ -62,7 +62,7 @@
 
 需要 Apple 芯片的 Mac，macOS 15 或更新版本。
 
-1. 从[最新版本](https://github.com/bravohenry/seedee/releases/latest)下载 `.zip`，解压，把 Seedee 拖进“应用程序”。
+1. 从[最新版本](https://github.com/bravohenry/seedee/releases/latest)下载 `.dmg`，打开，把 Seedee 拖进“应用程序”。
 2. 打开 Seedee。系统会提示无法验证它，点“完成”，不要点“移到废纸篓”。
 3. 打开“系统设置 › 隐私与安全性”，往下找到 Seedee，点“仍要打开”，在弹窗里再点一次“仍要打开”，然后输入密码。
 
