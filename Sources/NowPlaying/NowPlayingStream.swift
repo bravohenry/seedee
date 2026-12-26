@@ -52,6 +52,7 @@ public final class NowPlayingStream {
     private var process: Process?
     private var reader: Task<Void, Never>?
     private var pendingClear: Task<Void, Never>?
+    private var recheck: Task<Void, Never>?
     private var quickExits = 0
     private var wakeObserver: (any NSObjectProtocol)?
     private let log = Logger(subsystem: "Seedee", category: "NowPlaying")
@@ -79,6 +80,7 @@ public final class NowPlayingStream {
         reader = nil
         poll?.cancel()
         poll = nil
+        recheck?.cancel()
         process?.terminate()
         process = nil
     }
@@ -268,7 +270,12 @@ public final class NowPlayingStream {
             log.error("无法解析适配器输出：\(line.prefix(200), privacy: .public)")
             return
         }
+        take(payload)
+    }
+
+    private func take(_ payload: Payload) {
         pendingClear?.cancel()
+        recheck?.cancel()
         guard payload.title?.isEmpty == false else {
             // 适配器每次启动、播放器切换时都会先发一个空状态，稍等再当真，避免歌词闪断。
             pendingClear = Task { [weak self] in
@@ -285,5 +292,18 @@ public final class NowPlayingStream {
         electedControls = payload.controls
         // 已经在单独读要跟的应用，别的应用有动静不用重来。
         if !wasFollowing || elected?.player == wanted { deliver() }
+        if let playing = payload.playing, let rate = payload.playbackRate, playing != (rate != 0) { confirm(playing) }
+    }
+
+    /// 是否在播和速度对不上。“播放中、速度 0”多半是在缓冲，但系统有时漏发暂停或继续的通知，
+    /// 只改了速度，之后也不更正。直接问一次就知道是哪种。
+    private func confirm(_ playing: Bool) {
+        recheck = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled else { return }
+            let answer = await self?.get(Payload.self, "--micros", "--no-artwork")
+            guard !Task.isCancelled, let answer, let actual = answer.playing, actual != playing else { return }
+            self?.take(answer)
+        }
     }
 }
