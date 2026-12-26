@@ -13,7 +13,7 @@
 
 Play a song. Seedee sees what's playing, finds time-synced lyrics, and floats them on your desktop. When the lyrics have word timing, each word lights up as it's sung, in a color taken from the album cover.
 
-There is no download yet, but you can [build it](#install) with a few commands.
+**[Download Seedee](https://github.com/bravohenry/seedee/releases/latest)** for Apple silicon Macs with macOS 15 or later. The first launch takes [one extra step](#install).
 
 [Install](#install) · [Players](#players) · [Limits](#limits) · [Build on it](#build-on-it)
 
@@ -60,7 +60,15 @@ Seedee can also convert between Simplified and Traditional Chinese, hide songwri
 
 ### Download
 
-There is no download yet. When there is one, it will be on the [Releases](https://github.com/bravohenry/seedee/releases) page.
+You need a Mac with Apple silicon and macOS 15 or later.
+
+1. Get the `.zip` from the [latest release](https://github.com/bravohenry/seedee/releases/latest), unzip it, and drag Seedee into Applications.
+2. Open Seedee. macOS says it can't verify the app. Click **Done**, not **Move to Trash**.
+3. Go to System Settings › Privacy & Security and scroll down to Seedee. Click **Open Anyway**, click **Open Anyway** again in the dialog, then enter your password.
+
+macOS blocks the first launch because Seedee isn't signed with an Apple developer account. You only do this once.
+
+Look for the speech bubble in the menu bar. Click it for the CD player, or right-click it for the menu. When a new version is out, "Download …" appears in that menu.
 
 ### Build it yourself
 
@@ -73,9 +81,9 @@ scripts/build-app.sh
 open build/Seedee.app
 ```
 
-Look for the speech bubble in the menu bar. Click it for the CD player, or right-click it for the menu. To keep Seedee, move `build/Seedee.app` to your Applications folder.
+To keep Seedee, move `build/Seedee.app` to your Applications folder. A version you build yourself doesn't check for updates.
 
-So far the app has been built only with Command Line Tools 27.0 beta and the macOS 26.5 SDK, and run only on Apple silicon Macs with macOS 27. If it fails on your setup, please [open an issue](https://github.com/bravohenry/seedee/issues).
+So far the app has been built only with Command Line Tools 27.0 beta and the macOS 26.5 SDK, and run only on Apple silicon with macOS 15 and 27. If it fails on your setup, please [open an issue](https://github.com/bravohenry/seedee/issues).
 
 ## Players
 

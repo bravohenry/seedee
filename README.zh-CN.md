@@ -13,7 +13,7 @@
 
 放一首歌，Seedee 就知道在放什么，找到带时间轴的歌词，悬浮在桌面上。歌词有逐字时间时，唱到哪个字，哪个字就亮，颜色取自专辑封面。
 
-现在还没有安装包，可以用几行命令[自己构建](#安装)。
+**[下载 Seedee](https://github.com/bravohenry/seedee/releases/latest)**，需要 Apple 芯片的 Mac 和 macOS 15 或更新版本。第一次打开要[多做一步](#安装)。
 
 [安装](#安装) · [播放器](#播放器) · [限制](#限制) · [参与开发](#参与开发)
 
@@ -60,7 +60,15 @@
 
 ### 下载
 
-现在还没有安装包。有了以后会放在 [Releases](https://github.com/bravohenry/seedee/releases) 页面。
+需要 Apple 芯片的 Mac，macOS 15 或更新版本。
+
+1. 从[最新版本](https://github.com/bravohenry/seedee/releases/latest)下载 `.zip`，解压，把 Seedee 拖进“应用程序”。
+2. 打开 Seedee。系统会提示无法验证它，点“完成”，不要点“移到废纸篓”。
+3. 打开“系统设置 › 隐私与安全性”，往下找到 Seedee，点“仍要打开”，在弹窗里再点一次“仍要打开”，然后输入密码。
+
+Seedee 没有 Apple 开发者签名，所以系统会拦下第一次打开。这几步只需要做一次。
+
+菜单栏会出现一个气泡图标：左键打开 CD 播放器，右键打开菜单。有新版本时，这个菜单里会出现“下载 …”。
 
 ### 自己构建
 
@@ -73,9 +81,9 @@ scripts/build-app.sh
 open build/Seedee.app
 ```
 
-菜单栏会出现一个气泡图标：左键打开 CD 播放器，右键打开菜单。想留着用，就把 `build/Seedee.app` 移到“应用程序”文件夹。
+想留着用，就把 `build/Seedee.app` 移到“应用程序”文件夹。自己构建的版本不检查更新。
 
-到目前为止，只用 Command Line Tools 27.0 beta 加 macOS 26.5 SDK 构建过，也只在装了 macOS 27 的 Apple 芯片 Mac 上运行过。如果在你的机器上跑不起来，请[提一个 issue](https://github.com/bravohenry/seedee/issues)。
+到目前为止，只用 Command Line Tools 27.0 beta 加 macOS 26.5 SDK 构建过，也只在 Apple 芯片上的 macOS 15 和 27 里运行过。如果在你的机器上跑不起来，请[提一个 issue](https://github.com/bravohenry/seedee/issues)。
 
 ## 播放器
 
