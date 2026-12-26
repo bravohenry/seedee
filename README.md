@@ -9,7 +9,7 @@
 
 **A better desktop lyric for your Mac.** Comes with a desktop CD player.
 
-English · [简体中文](README.zh-CN.md)
+[Website](https://seedee.z1han.com) · English · [简体中文](README.zh-CN.md)
 
 Play a song. Seedee sees what's playing, finds time-synced lyrics, and floats them on your desktop. When the lyrics have word timing, each word lights up as it's sung, in a color taken from the album cover.
 

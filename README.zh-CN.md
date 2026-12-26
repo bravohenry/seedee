@@ -9,7 +9,7 @@
 
 **一个更好的 Mac 桌面歌词。** 附赠桌面 CD 播放器。
 
-[English](README.md) · 简体中文
+[官网](https://seedee.z1han.com) · [English](README.md) · 简体中文
 
 放一首歌，Seedee 就知道在放什么，找到带时间轴的歌词，悬浮在桌面上。歌词有逐字时间时，唱到哪个字，哪个字就亮，颜色取自专辑封面。
 
